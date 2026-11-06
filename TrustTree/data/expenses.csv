@@ -1,0 +1,31 @@
+id,date,category,description,amount,owner
+1,01/02/2026,Medical,Homeopathic clinic medicines,4200,dad
+2,01/02/2026,Zakat,Cash to muazzin,5000,dad
+3,01/02/2026,Maintenance,Kitchen sink tap parts,1600,dad
+4,01/02/2026,medical,Abbu medicines,15340,dad
+5,01/02/2026,Grocery,Fruits,4000,maria
+6,03/02/2026,Grocery,Desi eggs,2900,maria
+7,03/02/2026,Grocery,Flour and grains,4140,maria
+8,03/02/2026,Maintenance,Electrician work,1500,dad
+9,04/02/2026,Gift,Fruits for hospital visit,1200,musab
+10,04/02/2026,Grocery,Milk and fruits,4150,maria
+11,05/02/2026,Grocery,Fish and prawns,8000,maria
+12,05/02/2026,Bills,Internet bill,4691,dad
+13,05/02/2026,Bills,Gas bill,1130,dad
+14,05/02/2026,Car,Rickshaw for college,800,musab
+15,06/02/2026,Luxury,Burritos,1770,musab
+16,06/02/2026,Car,Car cleaning,300,musab
+17,07/02/2026,Education,Semester fees,200560,muaz
+18,07/02/2026,Luxury,Breakfast,940,muaz
+19,07/02/2026,GROCERY,Pharmacy grocery,22070,maria
+20,08/02/2026,Medical,Emergency visit and injection,11993,muaz
+21,09/02/2026,Education,College fees,52000,musab
+22,10/02/2026,Zakat,Zakat to teacher,50000,dad
+23,11/02/2026,Bills,Phone cards,1300,dad
+24,12/02/2026,Maintenance,Water pump repair,3500,dad
+25,14/02/2026,Medical,Consultation,2250,maria
+26,16/02/2026,Bills,Water bill,2384,dad
+27,16/02/2026,Grocery,Chicken,8250,maria
+28,19/02/2026,Grocery,Fruits and meat,15500,maria
+29,21/02/2026,Miscellaneous,Glasses,10000,moiz
+30,22/02/2026,Education,School fees,47000,zara
