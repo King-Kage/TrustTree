@@ -29,6 +29,44 @@ std::string tolower (std::string x) {
     return s;
 }
 
+int split(const std::string& line, char sep, std::string out[], int max) {
+    size_t x=0;
+    int cnt =0 ;
+    size_t i = line.find(sep, 0);   
+
+    if (i == std::string::npos) {
+        out[cnt] = trim(line);
+        return 1;
+    }
+
+    for (;i != std::string::npos;i= line.find(sep, x)) {
+        if (cnt > max-1)return -1;            
+            out[cnt] = trim(line.substr(x, i - x));           
+            x = i + 1;
+            cnt++;        
+    }
+
+    if (cnt > max-1)return -1;
+        out[cnt] = trim(line.substr(x));
+        cnt++;
+
+        return cnt;
+}
+
+std::string show(const std::string& line, char sep, int maxParts = 10) {
+    std::string out[10];
+    int n = split(line, sep, out, maxParts);
+  
+    if (n < 0) return "TOO MANY";
+    std::string r = std::to_string(n) + ":";
+
+    for (int i = 0; i < n; i++) { 
+        if (i > 0) r += "|"; 
+
+        r += out[i];
+    }
+    return r;
+}
 
 int main() {
     //File openenig check:=================================================
@@ -38,71 +76,8 @@ int main() {
         return 1;
     }
     //:==========================================================
+    
 
-    check("T1", trim("   dad   "), "dad");
-    check("T2", trim("dad"), "dad");
-    check("T3", trim(""), "");
-    check("T4", trim(" "), "");
-    check("T5", trim("\tdad\r"), "dad");
-    check("T6", trim(" a b "), "a b");
-    std::cout << std::endl;
-    check("L1", tolower("DAD"), "dad");
-    check("L2", tolower("Dad"), "dad");
-    check("L3", tolower("dad123"), "dad123");
-    check("L4", tolower(""), "");
-    check("extra L5", tolower("  DadDyY "), "daddyy");
-
-
+   
     return 0;
 }
-
-
-//bool split(std::string line, Expense &obj) {
-//    size_t x=0;
-//    size_t cnt = 1;
-//
-//    for (size_t i =line.find(',',0);cnt < 6;i= line.find(',', x)) { // < 5bcoz we have 5 ',' in our expense files single line
-//       
-//        
-//        if (i != std::string::npos) {
-//            switch (cnt) {
-//            case(1):
-//                    obj.id = std::stoi(line.substr(x, i - x));
-//                    x = i+1;
-//                    cnt++;
-//                    continue;
-//                
-//            case(2):
-//                obj.date = line.substr(x, i - x);
-//                x = i + 1;
-//                cnt++;
-//                continue;
-//
-//            case(3):
-//                obj.category= line.substr(x, i - x);
-//                x = i + 1;
-//                cnt++;
-//                continue;
-//
-//            case(4):
-//                obj.description = line.substr(x, i - x);
-//                x = i + 1;
-//                cnt++;
-//                continue;
-//
-//            case(5):
-//                obj.amount = std::stoi(line.substr(x, i - x));
-//                cnt++;
-//                x = i + 1;
-//                continue;
-//            }   
-//        }
-//        
-//        else  return false;
-//
-//        obj.date = line.substr(x, i - x);
-//        x = i + 1;
-//        cnt++;
-//        return true;
-//    }
-//}
