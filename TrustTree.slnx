@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="TrustTree/TrustTree.vcxproj" />
+  <Project Path="TrustTree/TrustTree.vcxproj" Id="37bd871f-fec2-4c80-be50-11c2b17ef26f" />
 </Solution>
