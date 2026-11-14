@@ -142,6 +142,7 @@
     <ClCompile Include="TrustTree.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="ExpenseArray.h" />
     <ClInclude Include="models.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
