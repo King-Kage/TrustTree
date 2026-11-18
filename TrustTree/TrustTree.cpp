@@ -3,7 +3,7 @@
 #include <string>
 #include <stdexcept>
 #include "models.h"
-
+#include "ExpenseArray.h"
 
 
 std::string trim(std::string s){
@@ -64,7 +64,7 @@ bool isleap(int year) {
     if (year % 4 == 0 && year % 100 != 0) {
         return true;
     }
-    else if (year % 100 == 0) return true;
+    else if (year % 400 == 0) return true;
     return false;
 }
 
@@ -94,34 +94,66 @@ int daysinMonth(int month, int year) {
 }
 
 
-bool isdigits(const std::string& s) {
-    std::string out[3];
-    if (split(s, '/', out, 3) != 3)return false;
-    for (size_t i = 0;i < 3;i++) {
-        if (out[i] < "0" || out[i]>"9999" || out[0].empty() || out[1].empty() || out[2].empty()) return false;
+bool isdigits(const std::string out[], int n) {
+    
+   
+    for (size_t i = 0;i < n;i++) {
+        if (out[i].empty() || out[i].length()>4) return false;
+        for (size_t j = 0;j < out[i].length();j++) {
+            if ((out[i][j] < '0'|| out[i][j] > '9')) return false;
+        }
     }
     return true;
 }
 
-bool isValidDate(std::string rawData, Expense& x) {
+bool parseDate(std::string rawData, Date& d) {
 
     int day = 0, month = 0, year = 0;
 
-    if (!isdigits(rawData)) return false;
+    std::string out[3];
+    split(rawData, '/', out, 3);
 
+
+    if (!isdigits(out, 3)) return false;
+   
 
     else {
-        std::string out[3];
-        split(rawData, '/', out, 3);
         day = std::stoi(out[0]);
         month = std::stoi(out[1]);
         year = std::stoi(out[2]);
         if (daysinMonth(month, year) == -1 || day<1 || day>daysinMonth(month, year)) return false;
     }
-    Date d(day, month, year);
-    x.date = d;
+    d.SetDate(day, month, year);
     return true;
     //:------------------------------- END DATE ---------------------------------------------------
+}
+
+
+
+bool parseAmount(const std::string& s, int& out) {
+    //trim leading and trailing whitespace
+    std::string clean = trim(s);
+
+    // reject empty input or inputs with > 9 digit(prevent stoi overflow)
+    if (clean.empty() || clean.length() > 9) {
+        return false;
+    }
+
+    // ensure every char is digit ('0' t0 '9')
+    for (char c : clean) {
+        if (c < '0' || c > '9') {
+            return false;
+        }
+    }
+
+    int val = std::stoi(clean);
+
+  
+    if (val < 1 || val > 100000000) {
+        return false;
+    }
+    out = val;
+    return true;
 }
 
 
@@ -132,9 +164,13 @@ int main() {
 		std::cout << "Could not open data/users.csv\n";
 		return 1;
 	}
+    Date d;
+    
+    std::cout << parseDate("00/12/2026", d) << std::endl;
+    std::cout << parseDate("31/04/2026", d)<< std::endl;
+    std::cout << parseDate("29/02/2100", d) << std::endl;
+
 	//:==========================================================
-    Expense x;
-    std::cout << isValidDate("   15//2026",x);
     return 0;
 }
 
