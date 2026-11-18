@@ -157,6 +157,66 @@ bool parseAmount(const std::string& s, int& out) {
 }
 
 
+bool parseExpenseLine(const std::string& line, Expense& out, std::string& error) {
+    std::string f[6];                          // f[0] to f[5] = the six fields
+    int n = split(line, ',', f, 6);
+
+    if (n == -1) { error = "too many fields (expected 6)"; return false; }
+    if (n != 6) { error = "expected 6 fields, found " + std::to_string(n); return false; }
+
+    int id = 0;
+    if (!parseAmount(f[0], id)) {
+        error = "Wrong id '" + f[0];
+        return false;
+    }
+
+    Date date;
+    if (!parseDate(f[1], date)) {
+        error = "wrong date '" + f[1] + "' (use day/month/year)";
+        return false;
+    }
+
+    int amount = 0;
+    if (!parseAmount(f[4], amount)) {
+        error = "wrong amount '" + f[4];
+        return false;
+    }
+
+    std::string category = toSentenceCase(f[2]);
+    if (category.empty()) { error = "category is empty"; return false; }
+
+    std::string description = f[3];
+    if (description.empty()) { error = "description is empty"; return false; }
+
+    std::string owner = tolowerNtrim(f[5]);
+    if (owner.empty()) { error = "owner is empty"; return false; }
+
+    out.id = id;
+    out.date = date;
+    out.category = category;
+    out.description = description;
+    out.amount = amount;
+    out.owner = owner;
+    return true;
+
+}
+
+
+
+std::string errorOf(const std::string& line) {  //made my own like error catcher
+    Expense e; std::string err;
+    parseExpenseLine(line, e, err);
+    return err;
+}
+
+std::string showExpense(const std::string& line) {
+    Expense e; std::string err;
+    if (!parseExpenseLine(line, e, err)) return "FAIL";
+    return "OK:" + std::to_string(e.id) + "|" + e.date.GetDate() + "|" + e.category + "|"
+        + e.description + "|" + std::to_string(e.amount) + "|" + e.owner;
+}
+
+
 int main() {
 	//File openenig check:=================================================
 	std::ifstream in("data/users.csv");
@@ -164,13 +224,20 @@ int main() {
 		std::cout << "Could not open data/users.csv\n";
 		return 1;
 	}
-    Date d;
-    
-    std::cout << parseDate("00/12/2026", d) << std::endl;
-    std::cout << parseDate("31/04/2026", d)<< std::endl;
-    std::cout << parseDate("29/02/2100", d) << std::endl;
-
 	//:==========================================================
+
+
+    std::cout << showExpense("1,01/02/2026,Medical,Homeopathic clinic medicines,4200,dad") << std::endl;
+    std::cout << showExpense("4,01/02/2026,medical,Abbu medicines,15340,dad") << std::endl;
+    std::cout << showExpense("19,07/02/2026,GROCERY,Pharmacy grocery,22070,maria") << std::endl;
+    std::cout << showExpense(" 7 , 01/02/2026 , gift , Gift box , 500 , DAD ") << std::endl;
+    std::cout << showExpense("1,01/02/2026,Medical,Clinic,4200,dad\r") << std::endl;
+
+
+
+
+
+
     return 0;
 }
 
