@@ -111,7 +111,7 @@ bool parseDate(std::string rawData, Date& d) {
     int day = 0, month = 0, year = 0;
 
     std::string out[3];
-    split(rawData, '/', out, 3);
+    if (split(rawData, '/', out, 3) != 3) return false;
 
 
     if (!isdigits(out, 3)) return false;
