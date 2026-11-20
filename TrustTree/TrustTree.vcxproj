@@ -144,6 +144,7 @@
   <ItemGroup>
     <ClInclude Include="ExpenseArray.h" />
     <ClInclude Include="models.h" />
+    <ClInclude Include="PeopleTable.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
