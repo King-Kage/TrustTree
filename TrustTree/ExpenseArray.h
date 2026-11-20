@@ -32,26 +32,20 @@ public:
 
     ~ExpenseArray() { delete[] data; }
 
-    // ---- Rule of Three, parts 2 and 3 ------------------------------------
-    // Without these, "ExpenseArray b = a;" copies only the pointer. Both
-    // arrays would then share ONE row, and both destructors would try to
-    // delete it (a crash). These make a real, independent copy instead.
 
-    // Copy constructor: builds a NEW array as copy of 'other'.
     ExpenseArray(const ExpenseArray& other) : data(new Expense[other.capacity]), size(other.size), capacity(other.capacity) {
         for (int i = 0; i < size; i++) {
             data[i] = other.data[i];
         }
     }
 
-    // Copy assignment: "b = a;" where b already exists.
     ExpenseArray& operator=(const ExpenseArray& other) {
-        if (this == &other) return *this;            // "a = a;" must not break anything
-        Expense* fresh = new Expense[other.capacity];  // build the copy first...
+        if (this == &other) return *this;            //"a = a;" must not break anything
+        Expense* fresh = new Expense[other.capacity];  //build the copy first...
         for (size_t i = 0; i < other.size; i++) {
             fresh[i] = other.data[i];
         }
-        delete[] data;                               // ...then free our old row
+        delete[] data;                               //...then free our old row
         data = fresh;
         size = other.size;
         capacity = other.capacity;
@@ -59,14 +53,14 @@ public:
     }
     // -----------------------------------------------------------------------
 
-	// Adding an expense at end, it also grows the row if needed
+	//adding an expense at end, it also grows the row if needed
     void addExpenseAtEnd(const Expense& e) {
         if (size == capacity) grow();
         data[size] = e;
         size++;
     }
 
-    // Get the item at index i. Throws if there is no such item.
+    //get the item at index i. Throws if there is no such item.
     Expense& getExpense(int i) {
         if (i < 0 || i >= size) throw std::out_of_range("ExpenseArray: bad index");
         return data[i];
@@ -86,9 +80,9 @@ public:
         return -1;
     }
 
-    // Remove the item at 'index' by shifting everything after it one step left.
-    // Returns false if there is no such index. O(n).
-    //   before: [a | b | c | d]   removeAt(1)   after: [a | c | d]
+    //Remove the item at 'index' by shifting everything after it one step left.
+    //Returns false if there is no such index. O(n).
+    //     before: [a | b | c | d]   removeAt(1)   after: [a | c | d]
     bool removeAt(int index) {
         if (index < 0 || index >= size) return false;
         for (int i = index; i < size - 1; i++) {
