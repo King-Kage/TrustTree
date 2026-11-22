@@ -39,7 +39,7 @@ class PeopleTable {
 
 
 
-    Node* findNode(const std::string& username) const {
+    Node* findNode(const std::string& username) const {   //nodes must be priv as i must make sure the links are kept private n cant be accessed outside    
         for (Node* cur = buckets[indexFor(username)]; cur != nullptr; cur = cur->nextInBucket) {
             if (cur->person.username == username) return cur;
         }
@@ -134,7 +134,7 @@ public:
     //        std::cout << p.username << "\n";
     // });
     // =======
-    // ihave to do this bcoz i made my data sets private as they should n now i dont want to change everything 
+    // ihave to do this bcoz i made my data sets like nodes private as they should n now i dont want to change everything 
     //so this is a better n efficient n infact perfect solution
     template <typename Func>
     void forEach(Func f) {    //for modifying 
@@ -146,7 +146,7 @@ public:
     }
 
     
-    void printBuckets() const {  //useless but yea
+    void printBuckets() const {  //useless but yea lets see for testing
         for (int i = 0; i < tableSize; i++) {
             
             

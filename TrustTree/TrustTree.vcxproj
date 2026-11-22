@@ -139,12 +139,24 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="loader.cpp" />
+    <ClCompile Include="parsing.cpp" />
+    <ClCompile Include="display.cpp" />
+    <ClCompile Include="tests.cpp" />
+    <ClCompile Include="tests.h" />
+    <ClCompile Include="textManip.cpp" />
+    <ClCompile Include="tree.cpp" />
     <ClCompile Include="TrustTree.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="display.h" />
     <ClInclude Include="ExpenseArray.h" />
+    <ClInclude Include="loaders.h" />
     <ClInclude Include="models.h" />
+    <ClInclude Include="parsing.h" />
     <ClInclude Include="PeopleTable.h" />
+    <ClInclude Include="textManip.h" />
+    <ClInclude Include="tree.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

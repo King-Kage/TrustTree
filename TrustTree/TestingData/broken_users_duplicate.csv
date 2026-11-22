@@ -1,0 +1,5 @@
+username,password,role,appointedBy
+dev,dev123,DEV,-
+dad,dad123,ADMIN,dev
+muaz,muaz123,ADMIN,dev
+Dad,other,USER,dev

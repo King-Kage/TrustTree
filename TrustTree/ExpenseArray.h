@@ -17,12 +17,12 @@ class ExpenseArray {
     // Called when the row is full: build a bigger row, move everything over
     void grow() {
         int newCap = capacity * 2;
-        Expense* bigger = new Expense[newCap];       // 1. a new, bigger row
+        Expense* bigger = new Expense[newCap];       //1. a new, bigger row
         for (int i = 0; i < size; i++) {
-            bigger[i] = data[i];                     // 2. copy every filled box
+            bigger[i] = data[i];                     //2. copy every filled box
         }
-        delete[] data;                               // 3. throw the old row away
-        data = bigger;                               // 4. point at the new row
+        delete[] data;                               //3. throw the old row away
+        data = bigger;                               //4. point at the new row
         capacity = newCap;
     }
 
@@ -34,7 +34,7 @@ public:
 
 
     ExpenseArray(const ExpenseArray& other) : data(new Expense[other.capacity]), size(other.size), capacity(other.capacity) {
-        for (int i = 0; i < size; i++) {
+        for (size_t i = 0; i < size; i++) {
             data[i] = other.data[i];
         }
     }
@@ -60,12 +60,12 @@ public:
         size++;
     }
 
-    //get the item at index i. Throws if there is no such item.
+    //get the item at index i. Throws if there is no such item
     Expense& getExpense(int i) {
         if (i < 0 || i >= size) throw std::out_of_range("ExpenseArray: bad index");
         return data[i];
     }
-    const Expense& getExpense(int i) const {                 // same but  here for read-only use
+    const Expense& getExpense(int i) const {                 // ame but  here for read-only use
         if (i < 0 || i >= size) throw std::out_of_range("ExpenseArray: bad index");
         return data[i];
     }
@@ -73,7 +73,7 @@ public:
     int count() const { return size; }
 
     // Position of the expense with this id, -1 if absent O(n)
-    int findIndexById(int id) const {
+    int findIndexById(int id) const {   //data is the array where i keep expenses n keep them by id 
         for (int i = 0; i < size; i++) {
             if (data[i].id == id) return i;
         }

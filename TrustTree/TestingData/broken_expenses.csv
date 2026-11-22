@@ -1,0 +1,9 @@
+id,date,category,description,amount,owner
+1,01/02/2026,Medical,Good row one,4200,dad
+2,31/02/2026,Grocery,Impossible date,100,maria
+3,01/02/2026,Grocery,Letters in amount,12ab,maria
+4,01/02/2026,Grocery,Unknown owner,500,ghost
+5,01/02/2026,Grocery,Missing column,500
+1,02/02/2026,Grocery,Duplicate id,300,maria
+7,01/02/2026/9,Grocery,Four-part date,300,maria
+8,03/02/2026,GROCERY,Good row two,900,MARIA

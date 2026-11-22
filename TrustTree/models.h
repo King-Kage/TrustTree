@@ -2,6 +2,14 @@
 #include <string>
 
 enum class Role { USER, ADMIN, DEV };
+inline std::string roleName(Role r) {
+	switch (r) {
+		case Role::DEV:   return "DEV";
+		case Role::ADMIN: return "ADMIN";
+		default:          return "USER";
+	}
+}
+
 class Date {
 	int day = 0;
 	int	month = 0;
