@@ -2,12 +2,10 @@
 #include <stdexcept>
 #include "models.h"
 
-// A growing row of Expense boxes.
-//   capacity= how many boxes we own right now
+// a growing row of Expense boxes
+//capacity= how many boxes we own right now
 //   size= how many of them are filled (always size <= capacity)
-//
-//   [ e0 | e1 | e2 | .. | .. | .. | .. | .. ]
-//     filled (size = 3)    empty    (capacity = 8)
+
 
 class ExpenseArray {
     Expense* data;   // points to the first box of our row

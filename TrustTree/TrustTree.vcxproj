@@ -139,7 +139,10 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Auth.cpp" />
+    <ClCompile Include="Input.cpp" />
     <ClCompile Include="loader.cpp" />
+    <ClCompile Include="Menus.cpp" />
     <ClCompile Include="parsing.cpp" />
     <ClCompile Include="display.cpp" />
     <ClCompile Include="tests.cpp" />
@@ -149,9 +152,12 @@
     <ClCompile Include="TrustTree.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Auth.h" />
     <ClInclude Include="display.h" />
     <ClInclude Include="ExpenseArray.h" />
+    <ClInclude Include="Input.h" />
     <ClInclude Include="loaders.h" />
+    <ClInclude Include="Menus.h" />
     <ClInclude Include="models.h" />
     <ClInclude Include="parsing.h" />
     <ClInclude Include="PeopleTable.h" />

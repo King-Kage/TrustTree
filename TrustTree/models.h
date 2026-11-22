@@ -28,10 +28,6 @@ public:
 	std::string GetDate() const {
 		return std::to_string(day) + "/" + std::to_string(month) + "/" + std::to_string(year);
 	}
-	//try
-	//	if (day < 1 || day>31 || month < 1 || month>12 || year < 1950 || year>9999) 
-	//		throw Error;
-
 };
 
 struct Expense {
