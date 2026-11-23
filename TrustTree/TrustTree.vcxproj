@@ -140,6 +140,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Auth.cpp" />
+    <ClCompile Include="ExpenseActions.cpp" />
     <ClCompile Include="Input.cpp" />
     <ClCompile Include="loader.cpp" />
     <ClCompile Include="Menus.cpp" />

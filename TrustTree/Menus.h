@@ -1,9 +1,10 @@
 #pragma once
 #include "models.h"
 #include "PeopleTable.h"
+#include "ExpenseArray.h"
 
-// Shows the menu that matches the person's role, until they log out
-void runSession(Person& who);
+// Shows menu that matches the person's role, until they log out.
+void runSession(Person& who, PeopleTable& people, ExpenseArray& expenses);
 
-// The 1st screen: Login / Exit. Returns when the person chooses Exit
-void runStartScreen(PeopleTable& people);
+//1st main screen: Login / Exit. Returns when the person chooses Exit
+void runStartScreen(PeopleTable& people, ExpenseArray& expenses);
