@@ -1,6 +1,7 @@
 #include "input.h"
 #include <iostream>
 #include "parsing.h"
+#include "textManip.h"
 
 bool readLine(const std::string& prompt, std::string& out) {   //gives out a prompt then reads a line IF getline issue then return false
     std::cout << prompt;
@@ -19,4 +20,23 @@ int readMenuChoice(int maxChoice) {
         return 0;
     }
     return choice;
+}
+
+
+
+
+Reply askLine(const std::string& prompt, std::string& out) {
+    if (!readLine(prompt, out)) return Reply::CANCEL;              //input ended:erroe occured
+    out = trim(out);
+    if (out.empty()) return Reply::BLANK;
+    if (tolowerNtrim(out) == "cancel") return Reply::CANCEL;
+    return Reply::OK;
+}
+
+
+bool askYesNo(const std::string& prompt) {
+    std::string text;
+    if (askLine(prompt, text) != Reply::OK) return false;         // blank OR cancel = no
+    text = tolowerNtrim(text);
+    return text == "y" || text == "yes";
 }

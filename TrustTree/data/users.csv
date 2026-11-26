@@ -1,9 +1,9 @@
 username,password,role,appointedBy
 dev,dev123,DEV,-
 dad,dad123,ADMIN,dev
-muaz,muaz123,ADMIN,dev
-uncle,uncle123,ADMIN,dad
+frank,frank123,ADMIN,dev
+isa,isa123,ADMIN,dad
 musab,musab123,USER,dad
 maria,maria123,USER,dad
-moiz,moiz123,USER,muaz
-zara,zara123,USER,uncle
+moiz,moiz123,USER,frank
+zara,zara123,USER,isa

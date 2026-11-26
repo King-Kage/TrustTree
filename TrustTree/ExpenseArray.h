@@ -8,7 +8,7 @@
 
 
 class ExpenseArray {
-    Expense* data;   // points to the first box of our row
+    Expense* data;   //points to the first box of our row
     int size;
     int capacity;
 

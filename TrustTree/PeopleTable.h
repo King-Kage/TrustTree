@@ -23,7 +23,7 @@ class PeopleTable {
 
 
 //HASHING------------------------------
-    //djb2 hash: h = 5381, then for every character: h = h * 33 + c.
+    //hash: h = 5381, then for every character: h = h * 33 + c.
     unsigned int hashOf(const std::string& key) const {                 //this is the method or lkke formulaa we used for hashing here
         unsigned int h = 5381;
         for (size_t i = 0; i < key.length(); i++) {
@@ -47,8 +47,7 @@ class PeopleTable {
     }
 
 public:
-    PeopleTable(int size = 11): 
-        buckets(nullptr), tableSize(size > 0 ? size : 11), count(0),firstInserted(nullptr), lastInserted(nullptr) {
+    PeopleTable(int size = 11): buckets(nullptr), tableSize(size > 0 ? size : 11), count(0),firstInserted(nullptr), lastInserted(nullptr) {
             buckets = new Node * [tableSize];
             for (int i = 0; i < tableSize; i++) buckets[i] = nullptr;
       }

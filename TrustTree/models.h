@@ -45,6 +45,8 @@ struct Person {
     Role role = Role::USER;
     std::string appointedBy;   // text from the file, "-" for the Developer
     Person* parent = nullptr;  // tree link, stays nullptr for normal users
-	Person* children[20] = {};      // admins this person appointed
+	Person* children[20] = {};      // admins this person appointed  W A R N I N G : i believe shouldve used aybe linkedlist, look into it for Final goal after dsa proj
     int childCount = 0;
 };
+
+

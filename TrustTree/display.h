@@ -5,5 +5,9 @@
 
 void printPeople(const PeopleTable& people);
 
+void printExpenseHeader();           
 
-void printExpenses(const ExpenseArray& arr);
+
+
+void printExpenseRow(const Expense& e);       
+void printExpenses(const ExpenseArray& arr);  

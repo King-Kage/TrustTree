@@ -4,6 +4,7 @@
 #include "input.h"
 #include "auth.h"
 #include "expenseActions.h"
+#include "adminActions.h"
 
 // Prints a numbered menu and asks until the person types a valid number.
 // Returns that number (1..n).  RULE: the LAST option is always "Logout".
@@ -22,7 +23,7 @@ static int chooseOption(const std::string& title, const std::string options[], i
     }
 }
 
-// Admin and Developer share menu lines 1-6 (the expense actions).
+// Admin and Developer share menu lines 
 void doExpenseChoice(int choice, Person& who, PeopleTable& people, ExpenseArray& expenses) {
     switch (choice) {
         case 1: viewMyExpenses(who, expenses);                break;
@@ -31,6 +32,9 @@ void doExpenseChoice(int choice, Person& who, PeopleTable& people, ExpenseArray&
         case 4: addExpense(who, expenses, people);            break;
         case 5: editExpense(who, expenses);                   break;
         case 6: deleteExpense(who, expenses);                 break;
+        case 7: promoteUser(who, people);                     break;
+        case 8: dismissAdmin(who, people);                    break;
+        case 9: addUser(who, people);                         break;
     }
 }
  
@@ -71,7 +75,7 @@ void runSession(Person& who, PeopleTable& people, ExpenseArray& expenses) {
             int choice = chooseOption("ADMIN MENU", options, n);
             if (choice == n) return;
 
-            if (choice <= 6) doExpenseChoice(choice, who, people, expenses);
+            if (choice <= 9) doExpenseChoice(choice, who, people, expenses);
             else std::cout << "'" << options[choice - 1] << "' is not built yet.\n";   
         }
     }
@@ -88,7 +92,7 @@ void runSession(Person& who, PeopleTable& people, ExpenseArray& expenses) {
             int choice = chooseOption("DEVELOPER MENU", options, n);
             if (choice == n) return;
 
-            if (choice <= 6) doExpenseChoice(choice, who, people, expenses);
+            if (choice <= 9) doExpenseChoice(choice, who, people, expenses);
             else std::cout << "'" << options[choice - 1] << "' is not built yet.\n";
         }
     }

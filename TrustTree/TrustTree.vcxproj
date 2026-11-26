@@ -139,13 +139,17 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="adminActions.cpp" />
     <ClCompile Include="Auth.cpp" />
     <ClCompile Include="ExpenseActions.cpp" />
-    <ClCompile Include="Input.cpp" />
+    <ClCompile Include="Input.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">false</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="loader.cpp" />
     <ClCompile Include="Menus.cpp" />
     <ClCompile Include="parsing.cpp" />
     <ClCompile Include="display.cpp" />
+    <ClCompile Include="Permissions.cpp" />
     <ClCompile Include="tests.cpp" />
     <ClCompile Include="tests.h" />
     <ClCompile Include="textManip.cpp" />
@@ -153,8 +157,10 @@
     <ClCompile Include="TrustTree.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="adminActions.h" />
     <ClInclude Include="Auth.h" />
     <ClInclude Include="display.h" />
+    <ClInclude Include="ExpenseActions.h" />
     <ClInclude Include="ExpenseArray.h" />
     <ClInclude Include="Input.h" />
     <ClInclude Include="loaders.h" />
@@ -162,6 +168,7 @@
     <ClInclude Include="models.h" />
     <ClInclude Include="parsing.h" />
     <ClInclude Include="PeopleTable.h" />
+    <ClInclude Include="Permissions.h" />
     <ClInclude Include="textManip.h" />
     <ClInclude Include="tree.h" />
   </ItemGroup>
