@@ -6,11 +6,17 @@
 #include "parsing.h"
 #include "textManip.h"
 #include "display.h"
+#include "historyLog.h"
+#include "ExpenseStack.h"
 
 //RULE:
-//  Every question: re-asks on bad input, and the person can type 'cancel' to stop.
-//  A helper returns false ONLY when the person cancelled (or the input ended).
+//  Every question: re-asks on bad input, and the person can type 'cancel' to stop
+//   returns false ONLY when the person cancelled (or the input ended)
 
+
+
+// deleted expenses waiting to be undone. emptied at logout
+static ExpenseStack deletedStack;
 static const int MAX_DESCRIPTION = 30;      //limit on description
 
 static const char* CATEGORIES[] = {
@@ -135,7 +141,7 @@ static bool askId(const std::string& prompt, int& id) {
         Reply r = askLine(prompt, text);
         if (r == Reply::CANCEL) return false;
         if (r == Reply::OK && parseAmount(text, id)) return true;
-        std::cout << "  An id is a whole number, like 12.\n";
+        std::cout << "  An id is a whole number!\n";
     }
 }
 
@@ -179,7 +185,7 @@ static int showExpenses(const ExpenseArray& expenses, const std::string& ownerFi
         count++;
         total += e.amount;
     }
-    if (count > 0) std::cout << "  " << count << " expense(s), total " << total << " PKR\n";
+    if (count > 0) std::cout << "  " << count << " expenses, total " << total << "\n";
     return count;
 }
 
@@ -219,6 +225,7 @@ void viewMyExpenses(const Person& actor, const ExpenseArray& expenses) {
 void viewAllExpenses(const Person& actor, const ExpenseArray& expenses) {
     if (!isAdminOrDev(actor)) {                            // defensive: the rule is enforced here too, not only by the menu
         std::cout << "Permission denied: only Admins and the Developer can view everyones expenses\n";
+        markDenied("only Admins and the Developer can view everyones expenses");
         return;
     }
     if (showExpenses(expenses, "") == 0) std::cout << "\nThere are no expenses yet.\n";
@@ -227,6 +234,7 @@ void viewAllExpenses(const Person& actor, const ExpenseArray& expenses) {
 void viewUserExpenses(const Person& actor, const ExpenseArray& expenses, const PeopleTable& people) {  //admin/dev onlyyy
     if (!isAdminOrDev(actor)) {
         std::cout << "Permission denied: only Admins and the Developer can view another persons expense\n";
+        markDenied("only Admins and the Developer can view another persons expenses");
         return;
     }
     std::string text;
@@ -294,6 +302,7 @@ void editExpense(const Person& actor, ExpenseArray& expenses) {
     Expense& current = expenses.getExpense(index);
     if (!canAccess(actor, current)) {
         std::cout << "Permission denied: you can only edit your own expenses\n";
+        markDenied("tried to edit expense ID:" + std::to_string(id) + ", which is not theirs");
         return;
     }
 
@@ -338,6 +347,7 @@ void deleteExpense(const Person& actor, ExpenseArray& expenses) {
     const Expense& target = expenses.getExpense(index);
     if (!canAccess(actor, target)) {
         std::cout << "Permission denied: you can only delete your own expenses\n";
+        markDenied("tried to edit expense ID:" + std::to_string(id) + ", which is not theirs");
         return;
     }
 
@@ -347,7 +357,7 @@ void deleteExpense(const Person& actor, ExpenseArray& expenses) {
         return;
     }
 
-    // Stop 11 (undo stack): push a copy of 'target' onto the stack HERE, before removing it.
+    deletedStack.push(target);
     expenses.removeAt(index);
     std::cout << "Deleted expense #" << id << ".\n";
 }
@@ -358,5 +368,37 @@ void deleteExpense(const Person& actor, ExpenseArray& expenses) {
 //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 //! 
 //! 
-//! 
-//! 
+
+
+
+
+void undoLastDelete(const Person& actor, ExpenseArray& expenses) {
+    const Expense* top = deletedStack.peek();
+    if (top == nullptr) {
+        std::cout << "\nNothing to undo....\n";
+        return;
+    }
+    if (!canAccess(actor, *top)) {                         // the rule always has the last word
+        std::cout << "Permission denied: you can only restore your own expenses\n";
+        markDenied("tried to restore an expense that is not theirs");
+        return;
+    }
+
+    Expense restored;
+    deletedStack.pop(restored);                          
+    int originalId = restored.id;
+    if (expenses.findIndexById(restored.id) != -1) {       // if id was handed to a newer expense after the delete
+        restored.id = nextId(expenses);     //assign new id
+    }
+    expenses.addExpenseAtEnd(restored);
+
+    std::cout << "Restored expense ID:" << originalId;
+    if (restored.id != originalId) std::cout << " (as #" << restored.id << ", because #" << originalId << " is now used by another expense)";
+    std::cout << ":";
+    printExpenseHeader();
+    printExpenseRow(restored);
+}
+
+void clearUndoStack() {
+    deletedStack.clear();
+}

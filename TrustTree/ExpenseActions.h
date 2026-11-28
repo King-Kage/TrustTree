@@ -16,3 +16,8 @@ void addExpense(const Person& actor, ExpenseArray& expenses, const PeopleTable& 
 
 void editExpense(const Person& actor, ExpenseArray& expenses);
 void deleteExpense(const Person& actor, ExpenseArray& expenses);
+
+
+
+void undoLastDelete(const Person& actor, ExpenseArray& expenses);
+void clearUndoStack();

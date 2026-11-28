@@ -1,5 +1,5 @@
 #include <iostream>
-
+#include "menus.h"
 #include "models.h"
 #include "ExpenseArray.h"
 #include "PeopleTable.h"
@@ -27,8 +27,6 @@ int main() {
     ExpenseArray expenses;
     if (loadExpenses("data/expenses.csv", expenses, people) < 0) return 1;
 
-    printPeople(people);
-    printExpenses(expenses);
 
     Person* root = nullptr;
     std::string err;
@@ -36,7 +34,8 @@ int main() {
         std::cout << "TREE ERROR: " << err << "\n";
         return 1;
     }
-    printTree(root);
+
+    runStartScreen(people,expenses);
     return 0;
 }
 

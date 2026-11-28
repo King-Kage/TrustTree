@@ -5,6 +5,7 @@
 #include "Input.h"
 #include "parsing.h"
 #include "textManip.h"
+#include "historyLog.h"
 
 // Asks for a number from 1 to max. Returns false if the person typed 'cancel'
 static bool askPick(const std::string& prompt, int max, int& pick) {
@@ -24,6 +25,7 @@ static bool askPick(const std::string& prompt, int max, int& pick) {
 void promoteUser(Person& actor, PeopleTable& people) {
     if (!isAdminOrDev(actor)) {
         std::cout << "Permission denied: only Admins and the Developer can promote people...\n";
+        markDenied("only Admins and the Developer can promote people");
         return;
     }
 
@@ -62,6 +64,7 @@ void promoteUser(Person& actor, PeopleTable& people) {
     std::string error;
     if (!appoint(actor, *chosen, error)) {  //issue came 
         std::cout << "Could not promote: " << error << ".\n";
+        markDenied(error);
         return;
     }
     std::cout << chosen->username << " is now an Admin, appointed by " << actor.username << ".\n";
@@ -79,7 +82,8 @@ void promoteUser(Person& actor, PeopleTable& people) {
 //handilng edge cases for dissmiss
 void dismissAdmin(Person& actor, PeopleTable& people) {
     if (!isAdminOrDev(actor)) {
-        std::cout << "Permission denied: only Admins and the Developer can dismiss people.\n";
+        std::cout << "Permission denied: only Admins and the Developer can dismiss people\n";
+        markDenied("only Admins and the Developer can dismiss people");
         return;
     }
 
@@ -125,6 +129,7 @@ void dismissAdmin(Person& actor, PeopleTable& people) {
     std::string error;
     if (!dismiss(actor, *chosen, error)) {
         std::cout << "Could not dismiss: " << error << ".\n";
+        markDenied(error);
         return;
     }
     std::cout << name << " is now a User.";
@@ -182,6 +187,8 @@ bool createUser(PeopleTable& people, const Person& actor, const std::string& use
 void addUser(Person& actor, PeopleTable& people) {
     if (!isAdminOrDev(actor)) {
         std::cout << "Permission denied: only Admins and the Developer can add users...\n";
+        markDenied("only Admins and the Developer can add users...");
+
         return;
     }
 
@@ -193,6 +200,7 @@ void addUser(Person& actor, PeopleTable& people) {
     std::string error;
     if (!createUser(people, actor, username, password, error)) {
         std::cout << "Could not add the user: " << error << "\n";
+        markDenied(error);
         return;
     }
     std::cout << "Added user '" << tolowerNtrim(username) << "' (User)...\n";

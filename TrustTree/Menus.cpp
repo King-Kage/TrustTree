@@ -3,12 +3,13 @@
 #include <string>
 #include "input.h"
 #include "auth.h"
+#include "historyLog.h"
 #include "expenseActions.h"
 #include "adminActions.h"
 
-// Prints a numbered menu and asks until the person types a valid number.
-// Returns that number (1..n).  RULE: the LAST option is always "Logout".
-// If the input ends (Ctrl+Z / Ctrl+D) it returns n, as if they chose Logout.
+// Prints numbered menu & ask until the person types valid number
+// rtturns that number (1..n).  RULE: LAST option is always "Logout"
+// If the input ends (Ctrl+Z / Ctrl+D) it returns n: they chose Logout
 static int chooseOption(const std::string& title, const std::string options[], int n) {
     while (true) {
         std::cout << "\n===== " << title << " =====\n";
@@ -32,9 +33,11 @@ void doExpenseChoice(int choice, Person& who, PeopleTable& people, ExpenseArray&
         case 4: addExpense(who, expenses, people);            break;
         case 5: editExpense(who, expenses);                   break;
         case 6: deleteExpense(who, expenses);                 break;
-        case 7: promoteUser(who, people);                     break;
-        case 8: dismissAdmin(who, people);                    break;
-        case 9: addUser(who, people);                         break;
+        case 7: undoLastDelete(who, expenses);                break;
+        case 8: promoteUser(who, people);                     break;
+        case 9: dismissAdmin(who, people);                    break;
+        case 10: addUser(who, people);                         break;
+        case 11: showHistory(who);                            break;
     }
 }
  
@@ -46,7 +49,7 @@ void runSession(Person& who, PeopleTable& people, ExpenseArray& expenses) {
     if (who.role == Role::USER) {
         const std::string options[] = {
             "View MY Expenses", "Add Expense", "Edit MY Expenses",
-            "Delete MY Expenses", "Logout"
+            "Delete MY Expenses", "Undo Last Delete", "Logout"
         };
         int n = sizeof(options) / sizeof(options[0]);    
 
@@ -54,18 +57,22 @@ void runSession(Person& who, PeopleTable& people, ExpenseArray& expenses) {
             int choice = chooseOption("USER MENU", options, n);
             if (choice == n) return; // do Logout
 
+            beginAttempt(who, options[choice - 1]);
             switch (choice) {
                 case 1: viewMyExpenses(who, expenses);            break;
                 case 2: addExpense(who, expenses, people);        break;
                 case 3: editExpense(who, expenses);               break;
                 case 4: deleteExpense(who, expenses);             break;
+                case 5: undoLastDelete(who, expenses);            break;
             }
+            endAttempt();
+
         }
     }
     else if (who.role == Role::ADMIN) {
         const std::string options[] = {
             "View MY Expenses", "View all expenses", "View user's expenses",
-            "Add an expense", "Edit an expense", "Delete an expense",
+            "Add an expense", "Edit an expense", "Delete an expense", "Undo Last Delete",
             "Appoint Admin", "Dismiss Admin", "Add NEW User",
             "View history", "Logout"
         };
@@ -75,14 +82,17 @@ void runSession(Person& who, PeopleTable& people, ExpenseArray& expenses) {
             int choice = chooseOption("ADMIN MENU", options, n);
             if (choice == n) return;
 
-            if (choice <= 9) doExpenseChoice(choice, who, people, expenses);
+            beginAttempt(who, options[choice - 1]);
+            if (choice <= 11) doExpenseChoice(choice, who, people, expenses);
             else std::cout << "'" << options[choice - 1] << "' is not built yet.\n";   
+            endAttempt();
+
         }
     }
     else {   // Role::DEV
         const std::string options[] = {
             "View MY Expenses", "View all expenses", "View user's expenses",
-            "Add an expense", "Edit an expense", "Delete an expense",
+            "Add an expense", "Edit an expense", "Delete an expense","Undo Last Delete",
             "Appoint Admin", "Dismiss Admin", "Add NEW User",
             "View history", "Logout"
         };
@@ -92,8 +102,11 @@ void runSession(Person& who, PeopleTable& people, ExpenseArray& expenses) {
             int choice = chooseOption("DEVELOPER MENU", options, n);
             if (choice == n) return;
 
-            if (choice <= 9) doExpenseChoice(choice, who, people, expenses);
-            else std::cout << "'" << options[choice - 1] << "' is not built yet.\n";
+            beginAttempt(who, options[choice - 1]);
+            if (choice <= 11) doExpenseChoice(choice, who, people, expenses);
+            else std::cout << "'" << options[choice - 1] << "' is not built yet\n";
+            endAttempt();
+
         }
     }
 }
@@ -109,7 +122,10 @@ void runStartScreen(PeopleTable& people, ExpenseArray& expenses) {
         }
         if (choice == 1) {
             Person* who = login(people);       // nullptr = failed 3 times
-            if (who != nullptr) runSession(*who, people, expenses);
+            if (who != nullptr) {
+                runSession(*who, people, expenses);
+                clearUndoStack();
+            }
         }
     }
 }

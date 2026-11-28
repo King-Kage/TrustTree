@@ -142,6 +142,7 @@
     <ClCompile Include="adminActions.cpp" />
     <ClCompile Include="Auth.cpp" />
     <ClCompile Include="ExpenseActions.cpp" />
+    <ClCompile Include="historyLog.cpp" />
     <ClCompile Include="Input.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">false</ExcludedFromBuild>
     </ClCompile>
@@ -150,8 +151,6 @@
     <ClCompile Include="parsing.cpp" />
     <ClCompile Include="display.cpp" />
     <ClCompile Include="Permissions.cpp" />
-    <ClCompile Include="tests.cpp" />
-    <ClCompile Include="tests.h" />
     <ClCompile Include="textManip.cpp" />
     <ClCompile Include="tree.cpp" />
     <ClCompile Include="TrustTree.cpp" />
@@ -162,6 +161,9 @@
     <ClInclude Include="display.h" />
     <ClInclude Include="ExpenseActions.h" />
     <ClInclude Include="ExpenseArray.h" />
+    <ClInclude Include="ExpenseStack.h" />
+    <ClInclude Include="History.h" />
+    <ClInclude Include="historyLog.h" />
     <ClInclude Include="Input.h" />
     <ClInclude Include="loaders.h" />
     <ClInclude Include="Menus.h" />

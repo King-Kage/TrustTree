@@ -70,7 +70,7 @@ public:
 
     int count() const { return size; }
 
-    // Position of the expense with this id, -1 if absent O(n)
+    // Pos of  expense with this id, -1 if absent O(n)
     int findIndexById(int id) const {   //data is the array where i keep expenses n keep them by id 
         for (int i = 0; i < size; i++) {
             if (data[i].id == id) return i;
@@ -78,7 +78,7 @@ public:
         return -1;
     }
 
-    //Remove the item at 'index' by shifting everything after it one step left.
+    //Remove  item at 'index' by shifting everything after it one step left
     //Returns false if there is no such index. O(n).
     //     before: [a | b | c | d]   removeAt(1)   after: [a | c | d]
     bool removeAt(int index) {
