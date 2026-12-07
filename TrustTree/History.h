@@ -15,18 +15,19 @@ struct LogEntry {
 //history: a singly linked list, NEWEST entry at the front
 //       head -> [#5 newest] -> [#4] -> [#3] -> [#2] -> [#1 oldest] -> nullptr
 class History {
-
-    Node* head;      // newest entry (nullptr when empty)
-    int count;
-
-public:
+public: 
     struct Node {
         LogEntry entry;
         Node* next;
         Node(const LogEntry& e, Node* n) : entry(e), next(n) {}
     };
 
+private:
+    Node* head;      // newest entry (nullptr when empty)
+    int count;
 
+public:
+   
     History() : head(nullptr), count(0) {}
 
     ~History() {
