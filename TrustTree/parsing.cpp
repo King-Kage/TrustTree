@@ -1,3 +1,6 @@
+
+//parsing.cpp:
+
 #include "parsing.h"
 #include "textManip.h"
 
@@ -92,7 +95,7 @@ bool parseAmount(const std::string& s, int& out) {
     int val = std::stoi(clean);
 
 
-    if (val < 1 || val > INFINITY) {
+    if (val < 1 || val > 100000000) {
         return false;
     }
     out = val;

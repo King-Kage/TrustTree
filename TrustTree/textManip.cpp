@@ -1,3 +1,6 @@
+//textManip.cpp:
+
+
 #include "textManip.h"
 
 

@@ -5,8 +5,9 @@
 #include "PeopleTable.h"
 #include "loaders.h"
 #include "display.h"
-
+#include "service.h"
 #include "tree.h"
+#include "server.h"
 
 
 
@@ -16,9 +17,6 @@
 
 
 int main() {
-    // Flip to false when you don't want the tests to run at startup.
-    // (In Stop 10 this becomes a menu option.)
-
 
     std::cout << "\n================ REAL PROGRAM ================\n";
     PeopleTable people;                                          // 11 buckets
@@ -35,7 +33,8 @@ int main() {
         return 1;
     }
 
-    runStartScreen(people,expenses);
+    runServer(people, expenses);        // web version
+    // runStartScreen(people, expenses);   // old console version, kept for reference
     return 0;
 }
 
