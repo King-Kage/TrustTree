@@ -2,12 +2,18 @@
 <html>
 <head><meta charset="utf-8"><title>TrustTree test</title></head>
 <body>
-  <h2>TrustTree login test</h2>
+  <h2>TrustTree test page</h2>
   <input id="u" placeholder="username">
   <input id="p" type="password" placeholder="password">
   <button onclick="login()">Login</button>
-  <button onclick="me()">Who am I?</button>
   <button onclick="logout()">Logout</button>
+  <hr>
+  <button onclick="list()">List expenses</button>
+  <button onclick="add()">Add test expense</button>
+  <input id="eid" size="4" placeholder="id">
+  <button onclick="edit()">Set amount to 999</button>
+  <button onclick="del()">Delete id</button>
+  <button onclick="undo()">Undo</button>
   <pre id="out"></pre>
 
 <script>
@@ -20,12 +26,19 @@ async function call(url, method, body) {
   return j;
 }
 async function login() {
-  const body = new URLSearchParams({ username: u.value, password: p.value });
-  const j = await call("/api/login", "POST", body);
+  const j = await call("/api/login", "POST", new URLSearchParams({ username: u.value, password: p.value }));
   if (j.ok) token = j.token;
 }
-function me()     { call("/api/me", "GET"); }
 async function logout() { await call("/api/logout", "POST"); token = ""; }
+function list() { call("/api/expenses", "GET"); }
+function add() {
+  call("/api/expenses/add", "POST", new URLSearchParams({
+    owner: "", date: "14/2/2026", category: "food",
+    description: 'He said "hi"', amount: "500" }));
+}
+function edit() { call("/api/expenses/edit", "POST", new URLSearchParams({ id: eid.value, amount: "999" })); }
+function del()  { call("/api/expenses/delete", "POST", new URLSearchParams({ id: eid.value })); }
+function undo() { call("/api/expenses/undo", "POST"); }
 </script>
 </body>
 </html>

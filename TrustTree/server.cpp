@@ -7,6 +7,8 @@
 #include "server.h"
 #include "service.h"
 #include "ExpenseStack.h"
+#include "permissions.h"
+#include "parsing.h"
 
 // ---------- who is logged in right now ----------
 struct Session {
@@ -51,6 +53,22 @@ static Session* findSession(const httplib::Request& req) {
     return &it->second;
 }
 
+
+
+static std::string expenseToJson(const Expense& e) {
+    return "{\"id\":" + std::to_string(e.id)
+        + ",\"date\":\"" + e.date.GetDate() + "\""
+        + ",\"category\":\"" + jsonEscape(e.category) + "\""
+        + ",\"description\":\"" + jsonEscape(e.description) + "\""
+        + ",\"amount\":" + std::to_string(e.amount)
+        + ",\"owner\":\"" + jsonEscape(e.owner) + "\"}";
+}
+
+static void sendOk(httplib::Response& res, const std::string& extra = "") {
+    res.set_content("{\"ok\":true" + extra + "}", "application/json");
+}
+
+
 // ---------- the server ----------
 void runServer(PeopleTable& people, ExpenseArray& expenses) {
     httplib::Server server;
@@ -85,6 +103,87 @@ void runServer(PeopleTable& people, ExpenseArray& expenses) {
         if (s == nullptr) { sendError(res, 401, "Not logged in"); return; }
         res.set_content("{\"ok\":true,\"username\":\"" + jsonEscape(s->who->username)
             + "\",\"role\":\"" + roleName(s->who->role) + "\"}", "application/json");
+        });
+
+    // GET /api/expenses : the expenses this person is allowed to see
+    server.Get("/api/expenses", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(dataLock);
+        Session* s = findSession(req);
+        if (s == nullptr) { sendError(res, 401, "Not logged in"); return; }
+
+        std::string list;
+        for (int i = 0; i < expenses.count(); i++) {
+            const Expense& e = expenses.getExpense(i);
+            if (!canAccess(*s->who, e)) continue;       // users skip other people's rows
+            if (!list.empty()) list += ",";
+            list += expenseToJson(e);
+        }
+        sendOk(res, ",\"expenses\":[" + list + "]");
+        });
+
+    // POST /api/expenses/add : owner, date, category, description, amount
+    server.Post("/api/expenses/add", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(dataLock);
+        Session* s = findSession(req);
+        if (s == nullptr) { sendError(res, 401, "Not logged in"); return; }
+
+        Expense created;
+        std::string error;
+        if (!addExpenseService(*s->who, expenses, people,
+            req.get_param_value("owner"), req.get_param_value("date"),
+            req.get_param_value("category"), req.get_param_value("description"),
+            req.get_param_value("amount"), created, error)) {
+            sendError(res, 400, error);
+            return;
+        }
+        sendOk(res, ",\"expense\":" + expenseToJson(created));
+        });
+
+    // POST /api/expenses/edit : id, then any of date, category, description, amount
+    server.Post("/api/expenses/edit", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(dataLock);
+        Session* s = findSession(req);
+        if (s == nullptr) { sendError(res, 401, "Not logged in"); return; }
+
+        int id = 0;
+        if (!parseAmount(req.get_param_value("id"), id)) { sendError(res, 400, "the id must be a whole number"); return; }
+
+        Expense updated;
+        std::string error;
+        if (!editExpenseService(*s->who, expenses, id,
+            req.get_param_value("date"), req.get_param_value("category"),
+            req.get_param_value("description"), req.get_param_value("amount"),
+            updated, error)) {
+            sendError(res, 400, error);
+            return;
+        }
+        sendOk(res, ",\"expense\":" + expenseToJson(updated));
+        });
+
+    // POST /api/expenses/delete : id
+    server.Post("/api/expenses/delete", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(dataLock);
+        Session* s = findSession(req);
+        if (s == nullptr) { sendError(res, 401, "Not logged in"); return; }
+
+        int id = 0;
+        if (!parseAmount(req.get_param_value("id"), id)) { sendError(res, 400, "the id must be a whole number"); return; }
+
+        std::string error;
+        if (!deleteExpenseService(*s->who, expenses, s->undo, id, error)) { sendError(res, 400, error); return; }
+        sendOk(res);
+        });
+
+    // POST /api/expenses/undo : no parameters
+    server.Post("/api/expenses/undo", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(dataLock);
+        Session* s = findSession(req);
+        if (s == nullptr) { sendError(res, 401, "Not logged in"); return; }
+
+        Expense restored;
+        std::string error;
+        if (!undoService(*s->who, expenses, s->undo, restored, error)) { sendError(res, 400, error); return; }
+        sendOk(res, ",\"expense\":" + expenseToJson(restored));
         });
 
     // serve the web page files from the "www" folder
