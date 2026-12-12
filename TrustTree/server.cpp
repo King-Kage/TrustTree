@@ -1,4 +1,4 @@
-#define _WIN32_WINNT 0x0A00          // must be BEFORE httplib.h
+#define _WIN32_WINNT 0x0A00          
 #include "httplib.h"
 #include <iostream>
 #include <mutex>
@@ -70,7 +70,7 @@ static void sendOk(httplib::Response& res, const std::string& extra = "") {
 
 
 // ---------- the server ----------
-void runServer(PeopleTable& people, ExpenseArray& expenses) {
+void runServer(PeopleTable& people, ExpenseArray& expenses, CategoryList& categories) {
     httplib::Server server;
 
     // POST /api/login   (username, password)  ->  token
@@ -129,12 +129,12 @@ void runServer(PeopleTable& people, ExpenseArray& expenses) {
 
         Expense created;
         std::string error;
-        if (!addExpenseService(*s->who, expenses, people,
+        if (!addExpenseService(*s->who, expenses, people, categories, 
             req.get_param_value("owner"), req.get_param_value("date"),
             req.get_param_value("category"), req.get_param_value("description"),
             req.get_param_value("amount"), created, error)) {
-            sendError(res, 400, error);
-            return;
+                 sendError(res, 400, error);
+                 return;
         }
         sendOk(res, ",\"expense\":" + expenseToJson(created));
         });
@@ -150,7 +150,7 @@ void runServer(PeopleTable& people, ExpenseArray& expenses) {
 
         Expense updated;
         std::string error;
-        if (!editExpenseService(*s->who, expenses, id,
+        if (!editExpenseService(*s->who, expenses,categories, id,
             req.get_param_value("date"), req.get_param_value("category"),
             req.get_param_value("description"), req.get_param_value("amount"),
             updated, error)) {
@@ -184,6 +184,33 @@ void runServer(PeopleTable& people, ExpenseArray& expenses) {
         std::string error;
         if (!undoService(*s->who, expenses, s->undo, restored, error)) { sendError(res, 400, error); return; }
         sendOk(res, ",\"expense\":" + expenseToJson(restored));
+        });
+    // GET /api/categories : the official list (any logged-in person)
+    server.Get("/api/categories", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(dataLock);
+        Session* s = findSession(req);
+        if (s == nullptr) { sendError(res, 401, "Not logged in"); return; }
+
+        std::string list;
+        for (int i = 0; i < categories.count(); i++) {
+            if (i > 0) list += ",";
+            list += "\"" + jsonEscape(categories.at(i)) + "\"";
+        }
+        sendOk(res, ",\"categories\":[" + list + "]");
+        });
+
+    // POST /api/categories/add : name   (Admin / Dev only, enforced inside the service)
+    server.Post("/api/categories/add", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(dataLock);
+        Session* s = findSession(req);
+        if (s == nullptr) { sendError(res, 401, "Not logged in"); return; }
+
+        std::string error;
+        if (!addCategoryService(*s->who, categories, req.get_param_value("name"), error)) {
+            sendError(res, 400, error);
+            return;
+        }
+        sendOk(res);
         });
 
     // serve the web page files from the "www" folder

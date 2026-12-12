@@ -8,6 +8,7 @@
 #include "service.h"
 #include "tree.h"
 #include "server.h"
+#include "CategoryList.h"
 
 
 
@@ -25,6 +26,12 @@ int main() {
     ExpenseArray expenses;
     if (loadExpenses("data/expenses.csv", expenses, people) < 0) return 1;
 
+    CategoryList categories;
+    const char* defaults[] = { "Grocery", "Bills", "Medical", "Education", "Maintenance",
+                               "Car", "Gift", "Luxury", "Zakat", "Miscellaneous" };
+    for (const char* d : defaults) categories.add(d);
+    for (int i = 0; i < expenses.count(); i++) categories.add(expenses.getExpense(i).category);
+
 
     Person* root = nullptr;
     std::string err;
@@ -33,7 +40,7 @@ int main() {
         return 1;
     }
 
-    runServer(people, expenses);        // web version
+    runServer(people, expenses, categories);       // web version
     // runStartScreen(people, expenses);   // old console version, kept for reference
     return 0;
 }

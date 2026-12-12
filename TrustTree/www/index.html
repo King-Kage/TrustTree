@@ -1,44 +1,378 @@
 <!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>TrustTree test</title></head>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrustTree</title>
+<style>
+  :root { --bg:#2f6f5e; --card:#fff; --text:#1d2433; --muted:#7b859a; --line:#e6e9f2; --brand:#5b5bf0; --brand2:#8a5cf6;
+          --good:#18a874; --bad:#e5484d; --soft:#eef0ff; }
+  [data-theme="dark"] { --bg:#1b4437; --card:#181d2f; --text:#e8ebf5; --muted:#8e98b3; --line:#262c44; --soft:#232a4a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--text); }
+  [hidden] { display:none !important; }
+  button { font:inherit; cursor:pointer; border:none; border-radius:8px; padding:9px 14px; background:var(--brand); color:#fff; }
+  button:hover { opacity:.9; }
+  button.ghost { background:var(--soft); color:var(--brand); }
+  button.danger { background:transparent; color:var(--bad); padding:6px 8px; }
+  button.link { background:transparent; color:var(--brand); padding:6px 8px; }
+  input, select { font:inherit; padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); }
+
+  /* login */
+  #loginView { min-height:100vh; display:flex; align-items:center; justify-content:center;
+               background:linear-gradient(135deg,var(--brand),var(--brand2)); }
+  .loginCard { background:var(--card); padding:32px; border-radius:16px; width:340px; box-shadow:0 20px 50px rgba(0,0,0,.25); }
+  .loginCard input { width:100%; margin:6px 0; } .loginCard button { width:100%; margin-top:10px; }
+  .logo { font-size:26px; font-weight:700; } .logo span { color:var(--brand); }
+
+  /* layout */
+  #appView { display:flex; min-height:100vh; }
+  aside { width:220px; background:var(--card); border-right:1px solid var(--line); padding:20px 14px; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; }
+  .nav { padding:10px 12px; border-radius:8px; margin:3px 0; color:var(--muted); }
+  .nav.on { background:var(--soft); color:var(--brand); font-weight:600; }
+  .nav small { font-size:11px; background:var(--line); border-radius:8px; padding:1px 6px; margin-left:4px; }
+  .grow { flex:1; }
+  .userbox { border-top:1px solid var(--line); padding-top:14px; font-size:14px; }
+  .badge { background:var(--soft); color:var(--brand); padding:2px 9px; border-radius:10px; font-size:12px; }
+  main { flex:1; padding:26px 30px; max-width:1100px; }
+  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+  .head h1 { margin:0; font-size:24px; color:#fff; }
+
+  /* stat cards */
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin-bottom:18px; }
+  .stat { background:var(--card); border-radius:14px; padding:16px 18px; border:1px solid var(--line); }
+  .stat .lbl { color:var(--muted); font-size:13px; } .stat .val { font-size:24px; font-weight:700; margin-top:4px; }
+
+  /* table */
+  .panel { background:var(--card); border-radius:14px; border:1px solid var(--line); padding:16px; }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; } .tools input { flex:1; min-width:160px; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; color:var(--muted); font-size:12px; text-transform:uppercase; padding:8px; border-bottom:1px solid var(--line); }
+  td { padding:10px 8px; border-bottom:1px solid var(--line); }
+  .num { text-align:right; }
+  .chip { background:var(--soft); color:var(--brand); padding:2px 10px; border-radius:10px; font-size:12px; }
+  .empty { text-align:center; color:var(--muted); padding:30px; }
+
+  /* modal + toasts */
+  #modal { position:fixed; inset:0; background:rgba(10,14,30,.55); display:flex; align-items:center; justify-content:center; z-index:5; }
+  .box { background:var(--card); border-radius:16px; padding:24px; width:400px; max-width:92vw; }
+  .box h2 { margin-top:0; } .box label { font-size:13px; color:var(--muted); display:block; margin-top:10px; }
+  .box input, .box select { width:100%; } .row { display:flex; gap:8px; } .row select { flex:1; }
+  #formMsg { color:var(--bad); min-height:20px; margin-top:8px; font-size:14px; }
+  #toasts { position:fixed; right:20px; bottom:20px; z-index:9; }
+  .toast { background:var(--text); color:var(--bg); padding:11px 16px; border-radius:10px; margin-top:8px; border-left:5px solid var(--good); }
+  .toast.bad { border-left-color:var(--bad); }
+  @media (max-width:760px) { aside { display:none; } main { padding:16px; } }
+</style>
+</head>
 <body>
-  <h2>TrustTree test page</h2>
-  <input id="u" placeholder="username">
-  <input id="p" type="password" placeholder="password">
-  <button onclick="login()">Login</button>
-  <button onclick="logout()">Logout</button>
-  <hr>
-  <button onclick="list()">List expenses</button>
-  <button onclick="add()">Add test expense</button>
-  <input id="eid" size="4" placeholder="id">
-  <button onclick="edit()">Set amount to 999</button>
-  <button onclick="del()">Delete id</button>
-  <button onclick="undo()">Undo</button>
-  <pre id="out"></pre>
+
+<div id="loginView">
+  <div class="loginCard">
+    <div class="logo">Trust<span>Tree</span></div>
+    <p style="color:var(--muted)">Sign in to manage your expenses</p>
+    <input id="u" placeholder="Username">
+    <input id="p" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')login()">
+    <button onclick="login()">Sign in</button>
+    <div id="loginMsg" style="color:var(--bad);min-height:20px;margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="appView" hidden>
+  <aside>
+    <div class="logo" style="margin-bottom:20px">Trust<span>Tree</span></div>
+    <div class="nav on">📊 Dashboard</div>
+    <div class="nav">📈 Charts <small>soon</small></div>
+    <div class="nav">🌳 Admin tree <small>soon</small></div>
+    <div class="grow"></div>
+    <div class="userbox">
+      <b id="who"></b> <span class="badge" id="role"></span><br><br>
+      <button class="ghost" onclick="toggleTheme()">🌓 Theme</button>
+      <button class="ghost" onclick="openForm('pass')">🔑 Password</button>
+      <button class="ghost" onclick="logout()">Logout</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="head">
+      <h1>Dashboard</h1>
+      <div><button id="addUserBtn" class="ghost" onclick="openForm('user')" hidden>＋ Add user</button> <button onclick="openModal()">＋ Add expense</button></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="lbl">Total spent</div><div class="val" id="sTotal">0</div></div>
+      <div class="stat"><div class="lbl">This month</div><div class="val" id="sMonth">0</div></div>
+      <div class="stat"><div class="lbl">Top category</div><div class="val" id="sTop">-</div></div>
+      <div class="stat"><div class="lbl">Expenses</div><div class="val" id="sCount">0</div></div>
+    </div>
+
+    <div class="panel" id="board" hidden style="margin-bottom:18px">
+      <div class="tools" style="justify-content:space-between"><b>🏆 Leaderboard</b>
+        <select id="boardScope" onchange="renderBoard()"><option value="month">This month</option><option value="all">Overall</option></select></div>
+      <div class="stats" id="boardCards" style="margin:0"></div>
+    </div>
+
+    <div class="panel">
+      <div class="tools">
+        <input id="search" placeholder="🔍 Search description, category, owner" oninput="render()">
+        <select id="catFilter" onchange="render()"></select>
+        <select id="scope" onchange="render()" hidden>
+          <option value="all">All expenses</option><option value="mine">Only my expenses</option>
+        </select>
+        <button class="ghost" onclick="undo()">↩ Undo last delete</button>
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>Date</th><th>Category</th><th>Description</th><th class="num">Amount</th><th>Owner</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" class="empty" hidden>No expenses match.</div>
+    </div>
+  </main>
+</div>
+
+<div id="modal" hidden onclick="if(event.target===this)closeModal()">
+  <div class="box">
+    <h2 id="formTitle">Add expense</h2>
+    <div id="ownerWrap"><label>Owner (blank = me)</label><div class="row"><input id="owner"><button class="ghost" onclick="openForm('user')">＋ User</button></div></div>
+    <label>Date (day/month/year)</label><input id="date" placeholder="DD/MM/YYYY" maxlength="10">
+    <label>Category</label>
+    <div class="row"><select id="category"></select><button id="newCatBtn" class="ghost" onclick="newCategory()" hidden>＋ New</button><button id="renCatBtn" class="ghost" onclick="renameCategory()" hidden>✎ Rename</button></div>
+    <label>Description (max 30)</label><input id="description" maxlength="30">
+    <label>Amount (PKR)</label><input id="amount" type="number" min="1">
+    <div id="formMsg"></div>
+    <div style="text-align:right"><button class="ghost" onclick="closeModal()">Cancel</button> <button id="saveBtn" onclick="save()">Add</button></div>
+  </div>
+</div>
+<div id="m2" hidden style="position:fixed;inset:0;background:rgba(10,14,30,.55);display:flex;align-items:center;justify-content:center;z-index:6">
+  <div class="box">
+    <h2 id="f2title"></h2>
+    <label id="fal"></label><input id="fa">
+    <label id="fbl"></label><input id="fb" type="text">
+    <div id="f2msg" style="color:var(--bad);min-height:20px;margin-top:8px"></div>
+    <div style="text-align:right"><button class="ghost" onclick="$('m2').hidden=true">Cancel</button> <button onclick="submitForm()">Save</button></div>
+  </div>
+</div>
+<div id="toasts"></div>
 
 <script>
-let token = "";
+let token = sessionStorage.getItem("token") || "";
+let me = null, rows = [], cats = [], editingId = null;
+const $ = id => document.getElementById(id);
 
-async function call(url, method, body) {
-  const r = await fetch(url, { method: method, headers: { "X-Token": token }, body: body });
+async function api(url, method, params) {
+  const r = await fetch(url, { method, headers: { "X-Token": token }, body: params ? new URLSearchParams(params) : undefined });
   const j = await r.json();
-  document.getElementById("out").textContent = r.status + "  " + JSON.stringify(j, null, 2);
+  if (r.status === 401 && url !== "/api/login") showLogin();
   return j;
 }
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+const sc = s => { s = s.trim(); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };
+
+
+function toast(text, good) {
+  const t = document.createElement("div");
+  t.className = "toast" + (good ? "" : " bad");
+  t.textContent = text;
+  $("toasts").appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+function toggleTheme() {
+  const dark = document.documentElement.getAttribute("data-theme") !== "dark";
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  localStorage.setItem("theme", dark ? "dark" : "light");
+}
+document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
+
+// ---------- screens ----------
+function showLogin() {
+  token = ""; me = null; sessionStorage.removeItem("token");
+  $("appView").hidden = true; $("loginView").hidden = false;
+}
+async function start() {
+  if (!token) { showLogin(); return; }
+  const j = await api("/api/me", "GET");
+  if (!j.ok) { showLogin(); return; }
+  me = j;
+  $("who").textContent = j.username; $("role").textContent = j.role;
+  const staff = j.role !== "USER";
+  $("ownerWrap").hidden = !staff; $("newCatBtn").hidden = !staff; $("scope").hidden = !staff;
+  $("renCatBtn").hidden = !staff; $("addUserBtn").hidden = !staff; $("board").hidden = !staff;
+  $("loginView").hidden = true; $("appView").hidden = false;
+  await loadCategories();
+  await loadExpenses();
+}
 async function login() {
-  const j = await call("/api/login", "POST", new URLSearchParams({ username: u.value, password: p.value }));
-  if (j.ok) token = j.token;
+  const j = await api("/api/login", "POST", { username: $("u").value, password: $("p").value });
+  if (!j.ok) { $("loginMsg").textContent = j.error; return; }
+  $("loginMsg").textContent = ""; $("p").value = "";
+  token = j.token; sessionStorage.setItem("token", token);
+  await start();
 }
-async function logout() { await call("/api/logout", "POST"); token = ""; }
-function list() { call("/api/expenses", "GET"); }
-function add() {
-  call("/api/expenses/add", "POST", new URLSearchParams({
-    owner: "", date: "14/2/2026", category: "food",
-    description: 'He said "hi"', amount: "500" }));
+async function logout() { await api("/api/logout", "POST"); showLogin(); }
+
+// ---------- categories ----------
+async function loadCategories() {
+  const j = await api("/api/categories", "GET");
+  if (!j.ok) return;
+  cats = j.categories;
+  const opts = cats.map(c => "<option>" + esc(c) + "</option>").join("");
+  const keep = $("catFilter").value;
+  $("category").innerHTML = "<option value=''>Select category</option>" + opts;
+  $("catFilter").innerHTML = "<option value=''>All categories</option>" + opts;
+  $("catFilter").value = keep;
 }
-function edit() { call("/api/expenses/edit", "POST", new URLSearchParams({ id: eid.value, amount: "999" })); }
-function del()  { call("/api/expenses/delete", "POST", new URLSearchParams({ id: eid.value })); }
-function undo() { call("/api/expenses/undo", "POST"); }
+async function newCategory() {
+  const name = prompt("New category name:");
+  if (!name) return;
+  const j = await api("/api/categories/add", "POST", { name });
+  if (!j.ok) { $("formMsg").textContent = j.error; return; }
+  toast("Category added", true);
+  await loadCategories();
+  $("category").value = sc(name);
+}
+
+// ---------- table + stats ----------
+async function loadExpenses() {
+  const j = await api("/api/expenses", "GET");
+  if (!j.ok) return;
+  rows = j.expenses;
+  render();
+}
+function filtered() {
+  const q = $("search").value.trim().toLowerCase(), cat = $("catFilter").value;
+  const onlyMine = me && me.role !== "USER" && $("scope").value === "mine";
+  return rows.filter(e =>
+    (!onlyMine || e.owner === me.username) &&
+    (!cat || e.category === cat) &&
+    (!q || (e.description + " " + e.category + " " + e.owner).toLowerCase().includes(q)));
+}
+function renderStats(list) {
+  const now = new Date(), byCat = {};
+  let total = 0, month = 0;
+  for (const e of list) {
+    total += e.amount;
+    const [d, m, y] = e.date.split("/").map(Number);
+    if (m === now.getMonth() + 1 && y === now.getFullYear()) month += e.amount;
+    byCat[e.category] = (byCat[e.category] || 0) + e.amount;
+  }
+  let top = "-", best = 0;
+  for (const c in byCat) if (byCat[c] > best) { best = byCat[c]; top = c; }
+  $("sTotal").textContent = total.toLocaleString() + " PKR";
+  $("sMonth").textContent = month.toLocaleString() + " PKR";
+  $("sTop").textContent = top;
+  $("sCount").textContent = list.length;
+}
+function render() {
+  const list = filtered();
+  let html = "";
+  for (const e of list) {
+    html += "<tr><td>" + e.id + "</td><td>" + esc(e.date) + "</td><td><span class='chip'>" + esc(e.category)
+      + "</span></td><td>" + esc(e.description) + "</td><td class='num'>" + e.amount.toLocaleString() + "</td><td>" + esc(e.owner)
+      + "</td><td class='num'><button class='link' onclick='openModal(" + e.id + ")'>Edit</button>"
+      + "<button class='danger' onclick='del(" + e.id + ")'>Delete</button></td></tr>";
+  }
+  $("rows").innerHTML = html;
+  $("empty").hidden = list.length > 0;
+  renderStats(list); renderBoard();
+}
+
+// ---------- modal: add / edit ----------
+function openModal(id) {
+  editingId = (id === undefined) ? null : id;
+  $("formMsg").textContent = "";
+  if (editingId === null) {
+    for (const f of ["owner", "date", "description", "amount"]) $(f).value = "";
+    $("category").value = "";
+    $("ownerWrap").hidden = me.role === "USER";
+    $("formTitle").textContent = "Add expense"; $("saveBtn").textContent = "Add";
+  } else {
+    const e = rows.find(x => x.id === id);
+    $("date").value = e.date; $("category").value = e.category;
+    $("description").value = e.description; $("amount").value = e.amount;
+    $("ownerWrap").hidden = true;
+    $("formTitle").textContent = "Edit expense #" + id; $("saveBtn").textContent = "Save changes";
+  }
+  $("modal").hidden = false;
+}
+function closeModal() { $("modal").hidden = true; }
+async function save() {
+  const f = { date: $("date").value, category: $("category").value,
+              description: $("description").value, amount: $("amount").value };
+  let j;
+  if (editingId === null) { f.owner = $("owner").value; j = await api("/api/expenses/add", "POST", f); }
+  else { f.id = editingId; j = await api("/api/expenses/edit", "POST", f); }
+  if (!j.ok) { $("formMsg").textContent = j.error; return; }
+  toast(editingId === null ? "Expense added" : "Expense updated", true);
+  closeModal();
+  await loadExpenses();
+}
+
+// ---------- leaderboard (admins) ----------
+function renderBoard() {
+  if (!me || me.role === "USER") return;
+  const now = new Date(), month = $("boardScope").value === "month", tot = {};
+  for (const e of rows) {
+    const [d, m, y] = e.date.split("/").map(Number);
+    if (month && (m !== now.getMonth() + 1 || y !== now.getFullYear())) continue;
+    tot[e.owner] = (tot[e.owner] || 0) + e.amount;
+  }
+  const arr = Object.entries(tot).sort((a, b) => b[1] - a[1]);
+  const card = (icon, label, p) => "<div class='stat'><div class='lbl'>" + icon + " " + label + "</div><div class='val'>"
+    + (p ? esc(p[0]) : "-") + "</div><div class='lbl'>" + (p ? p[1].toLocaleString() + " PKR" : "not enough data") + "</div></div>";
+  $("boardCards").innerHTML = card("🥇", "Highest spender", arr[0]) + card("🥈", "2nd highest", arr[1])
+    + card("🌱", "Lowest spender", arr.length > 2 ? arr[arr.length - 1] : null);
+}
+
+// ---------- rename category / add user / change password ----------
+async function renameCategory() {
+  const from = $("category").value;
+  if (!from) { $("formMsg").textContent = "Pick the category to rename first"; return; }
+  const to = prompt("Rename '" + from + "' to:");
+  if (!to) return;
+  const j = await api("/api/categories/rename", "POST", { from, to });
+  if (!j.ok) { $("formMsg").textContent = j.error; return; }
+  toast("Renamed to " + sc(to), true);
+  await loadCategories(); await loadExpenses();
+  $("category").value = sc(to);
+}
+let formKind = "";
+function openForm(kind) {
+  formKind = kind; const u = kind === "user";
+  $("f2msg").textContent = ""; $("fa").value = ""; $("fb").value = "";
+  $("f2title").textContent = u ? "Add user" : "Change password";
+  $("fal").textContent = u ? "Username (cannot be changed later)" : "Current password";
+  $("fbl").textContent = u ? "Temporary password (they can change it)" : "New password";
+  $("fa").type = u ? "text" : "password"; $("fb").type = u ? "text" : "password";
+  $("m2").hidden = false;
+}
+async function submitForm() {
+  const u = formKind === "user";
+  const j = u ? await api("/api/users/add", "POST", { username: $("fa").value, password: $("fb").value })
+              : await api("/api/password", "POST", { old: $("fa").value, new: $("fb").value });
+  if (!j.ok) { $("f2msg").textContent = j.error; return; }
+  toast(u ? "User added" : "Password changed", true);
+  if (u && !$("modal").hidden) $("owner").value = $("fa").value.trim().toLowerCase();
+  $("m2").hidden = true;
+}
+
+// ---------- delete / undo ----------
+async function del(id) {
+  if (!confirm("Delete expense #" + id + "?")) return;
+  const j = await api("/api/expenses/delete", "POST", { id });
+  if (!j.ok) { toast(j.error, false); return; }
+  toast("Deleted #" + id + " (you can undo)", true);
+  await loadExpenses();
+}
+async function undo() {
+  const j = await api("/api/expenses/undo", "POST");
+  if (!j.ok) { toast(j.error, false); return; }
+  toast("Restored expense #" + j.expense.id, true);
+  await loadExpenses();
+}
+
+start();
 </script>
 </body>
 </html>

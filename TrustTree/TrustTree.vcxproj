@@ -160,6 +160,7 @@
   <ItemGroup>
     <ClInclude Include="adminActions.h" />
     <ClInclude Include="Auth.h" />
+    <ClInclude Include="CategoryList.h" />
     <ClInclude Include="display.h" />
     <ClInclude Include="ExpenseActions.h" />
     <ClInclude Include="ExpenseArray.h" />

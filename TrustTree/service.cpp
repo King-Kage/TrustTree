@@ -25,11 +25,12 @@ static bool checkDescription(const std::string& text, std::string& out, std::str
     return true;
 }
 
-static bool checkCategory(const std::string& text, std::string& out, std::string& error) {
+static bool checkCategory(const CategoryList& categories, const std::string& text,
+    std::string& out, std::string& error) {
     std::string c = trim(text);
-    if (c.empty()) { error = "the category cannot be empty"; return false; }
-    if ((int)c.length() > MAX_CATEGORY) {
-        error = "the category must be " + std::to_string(MAX_CATEGORY) + " characters or fewer";
+    if (c.empty()) { error = "please choose a category"; return false; }
+    if (!categories.has(c)) {
+        error = "'" + c + "' is not an existing category, ask an Admin to add it";
         return false;
     }
     out = toSentenceCase(c);
@@ -45,6 +46,7 @@ Person* authenticate(PeopleTable& people, const std::string& username, const std
 
 // ---------- ADD ----------
 bool addExpenseService(const Person& actor, ExpenseArray& expenses, const PeopleTable& people,
+    const CategoryList& categories,
     const std::string& ownerText, const std::string& dateText, const std::string& categoryText,
     const std::string& descriptionText, const std::string& amountText,
     Expense& created, std::string& error) {
@@ -57,7 +59,7 @@ bool addExpenseService(const Person& actor, ExpenseArray& expenses, const People
     e.owner = owner;
     if (!canAccess(actor, e)) { error = "you can only add expenses for yourself"; return false; }
     if (!parseDate(dateText, e.date)) { error = "invalid date, use day/month/year"; return false; }
-    if (!checkCategory(categoryText, e.category, error)) return false;
+    if (!checkCategory(categories, categoryText, e.category, error)) return false;
     if (!checkDescription(descriptionText, e.description, error)) return false;
     if (!parseAmount(amountText, e.amount)) {
         error = "the amount must be a whole number from 1 to 100000000";
@@ -71,7 +73,7 @@ bool addExpenseService(const Person& actor, ExpenseArray& expenses, const People
 }
 
 // ---------- EDIT (blank text = keep the old value) ----------
-bool editExpenseService(const Person& actor, ExpenseArray& expenses, int id,
+bool editExpenseService(const Person& actor,  ExpenseArray& expenses, const CategoryList& categories, int id,
     const std::string& dateText, const std::string& categoryText,
     const std::string& descriptionText, const std::string& amountText,
     Expense& updated, std::string& error) {
@@ -86,7 +88,7 @@ bool editExpenseService(const Person& actor, ExpenseArray& expenses, int id,
     if (!trim(dateText).empty() && !parseDate(dateText, copy.date)) {
         error = "invalid date, use day/month/year"; return false;
     }
-    if (!trim(categoryText).empty() && !checkCategory(categoryText, copy.category, error)) return false;
+    if (!trim(categoryText).empty() && !checkCategory(categories, categoryText, copy.category, error)) return false;
     if (!trim(descriptionText).empty() && !checkDescription(descriptionText, copy.description, error)) return false;
     if (!trim(amountText).empty() && !parseAmount(amountText, copy.amount)) {
         error = "the amount must be a whole number from 1 to 100000000"; return false;
@@ -125,3 +127,29 @@ bool undoService(const Person& actor, ExpenseArray& expenses, ExpenseStack& undo
     expenses.addExpenseAtEnd(restored);
     return true;
 }   
+
+
+
+
+// ---------- ADD A CATEGORY (Admin / Dev only) ----------
+bool addCategoryService(const Person& actor, CategoryList& categories,
+    const std::string& name, std::string& error) {
+
+    if (!isAdminOrDev(actor)) { error = "only Admins and the Developer can add categories"; return false; }
+
+    std::string clean = trim(name);
+    if (clean.empty()) { error = "the category name cannot be empty"; return false; }
+    if ((int)clean.length() > MAX_CATEGORY) {
+        error = "the category name must be " + std::to_string(MAX_CATEGORY) + " characters or fewer";
+        return false;
+    }
+    for (size_t i = 0; i < clean.length(); i++) {
+        char c = clean[i];
+        bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ' || c == '-';
+        if (!ok) { error = "a category may contain only letters, digits, spaces and dashes"; return false; }
+    }
+    if (categories.has(clean)) { error = "that category already exists"; return false; }
+
+    categories.add(clean);
+    return true;
+}
