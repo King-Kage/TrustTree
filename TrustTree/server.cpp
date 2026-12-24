@@ -1,6 +1,10 @@
 #define _WIN32_WINNT 0x0A00
 #include "httplib.h"
+#include <windows.h>
+#include <winhttp.h>
+#pragma comment(lib, "winhttp.lib")
 #include <algorithm>
+#include <cstdlib>
 #include <ctime>
 #include <fstream>
 #include <iomanip>
@@ -58,11 +62,26 @@ static bool isCurrentMonth(const std::string& dmy) {
     return (m == lt.tm_mon + 1) && (y == lt.tm_year + 1900);
 }
 
+// Forward declarations (defined below with the JSON helpers)
+static std::string fmtDouble(double v, int precision = 2);
+static std::string jsonEscape(const std::string& s);
+
 // ---------- CSV Save-on-Change (Persistence!) ----------
 // Keeps data/expenses.csv and data/users.csv in the EXACT format loader.cpp expects.
 static std::string csvSafe(std::string s) {
     for (char& c : s) if (c == ',' || c == '\n' || c == '\r') c = ' ';
     return s;
+}
+
+static std::string serializeItems(const std::vector<ExpenseItem>& items) {
+    std::string out;
+    for (size_t i = 0; i < items.size(); i++) {
+        if (i > 0) out += "|";
+        std::string nm = items[i].name;
+        for (char& c : nm) if (c == '|' || c == ':' || c == '\t' || c == '\n' || c == '\r') c = ' ';
+        out += nm + ":" + std::to_string(items[i].price);
+    }
+    return out;
 }
 
 static void saveExpensesCsv(const ExpenseArray& expenses) {
@@ -78,6 +97,156 @@ static void saveExpensesCsv(const ExpenseArray& expenses) {
             << e.amount << ","
             << csvSafe(e.owner) << "\n";
     }
+
+    // Companion file keeps location, GPS coordinates, and Mall Trip items list intact across restarts!
+    std::ofstream ext("data/expense_extras.tsv", std::ios::trunc);
+    if (!ext.is_open()) return;
+    for (int i = 0; i < expenses.count(); i++) {
+        const Expense& e = expenses.getExpense(i);
+        ext << e.id << "\t"
+            << csvSafe(e.location) << "\t"
+            << fmtDouble(e.lat, 5) << "\t"
+            << fmtDouble(e.lng, 5) << "\t"
+            << serializeItems(e.items) << "\n";
+    }
+}
+
+static void loadExpenseExtras(ExpenseArray& expenses, LocationGraph& graph) {
+    std::ifstream in("data/expense_extras.tsv");
+    if (!in.is_open()) return;
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty()) continue;
+        std::stringstream ss(line);
+        std::string f[5];
+        for (int i = 0; i < 5; i++) std::getline(ss, f[i], '\t');
+        int id = 0;
+        if (!parseAmount(f[0], id)) continue;
+        int idx = expenses.findIndexById(id);
+        if (idx == -1) continue;
+        Expense& e = expenses.getExpense(idx);
+        if (!trim(f[1]).empty()) { e.location = trim(f[1]); graph.addOrGetNode(e.location); }
+        try { e.lat = std::stod(trim(f[2])); e.lng = std::stod(trim(f[3])); } catch (...) {}
+        std::string rawItems = trim(f[4]);
+        if (!rawItems.empty()) {
+            e.items.clear();
+            std::stringstream is(rawItems);
+            std::string chunk;
+            while (std::getline(is, chunk, '|')) {
+                size_t col = chunk.rfind(':');
+                if (col == std::string::npos) continue;
+                std::string nm = trim(chunk.substr(0, col));
+                int pr = 0;
+                if (!nm.empty() && parseAmount(chunk.substr(col + 1), pr)) e.items.push_back({ nm, pr });
+            }
+        }
+    }
+}
+
+// ---------- Gemini Vision API Helper (Built-in Windows WinHTTP, zero extra DLLs!) ----------
+static std::string loadGeminiKey() {
+    char* envKey = nullptr;
+    size_t len = 0;
+    if (_dupenv_s(&envKey, &len, "GEMINI_API_KEY") == 0 && envKey != nullptr) {
+        std::string k = trim(envKey);
+        std::free(envKey);
+        if (!k.empty()) return k;
+    }
+    std::ifstream in("data/gemini_key.txt");
+    if (in.is_open()) {
+        std::string k;
+        std::getline(in, k);
+        return trim(k);
+    }
+    return "";
+}
+
+static bool saveGeminiKey(const std::string& key) {
+    std::ofstream out("data/gemini_key.txt", std::ios::trunc);
+    if (!out.is_open()) return false;
+    out << trim(key);
+    return true;
+}
+
+static std::string callGeminiVision(const std::string& apiKey, const std::string& mimeType,
+    const std::string& base64Data, std::string& error) {
+    std::string prompt = "Read this receipt photo and return ONLY plain lines with the store name on line 1, "
+        "then each purchased item and its integer price in PKR separated by a single space. "
+        "No totals, tax, bullets, markdown, or extra commentary. Example:\nImtiaz Mall\nMilk 1L 450\nBrown Bread 220";
+
+    std::string body = "{\"contents\":[{\"parts\":[{\"text\":\"" + jsonEscape(prompt) + "\"},"
+        "{\"inlineData\":{\"mimeType\":\"" + jsonEscape(mimeType) + "\",\"data\":\"" + base64Data + "\"}}]}]}";
+
+    std::wstring path = L"/v1beta/models/gemini-2.5-flash:generateContent?key="
+        + std::wstring(apiKey.begin(), apiKey.end());
+
+    HINTERNET hSession = WinHttpOpen(L"TrustTree/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+        WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!hSession) { error = "WinHTTP failed to initialize"; return ""; }
+
+    HINTERNET hConnect = WinHttpConnect(hSession, L"generativelanguage.googleapis.com",
+        INTERNET_DEFAULT_HTTPS_PORT, 0);
+    if (!hConnect) { WinHttpCloseHandle(hSession); error = "Could not connect to Gemini API"; return ""; }
+
+    HINTERNET hRequest = WinHttpOpenRequest(hConnect, L"POST", path.c_str(), nullptr,
+        WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
+    if (!hRequest) {
+        WinHttpCloseHandle(hConnect); WinHttpCloseHandle(hSession);
+        error = "Could not create HTTPS request"; return "";
+    }
+
+    const wchar_t* headers = L"Content-Type: application/json\r\n";
+    BOOL sent = WinHttpSendRequest(hRequest, headers, (DWORD)-1,
+        (LPVOID)body.data(), (DWORD)body.size(), (DWORD)body.size(), 0);
+    if (!sent || !WinHttpReceiveResponse(hRequest, nullptr)) {
+        WinHttpCloseHandle(hRequest); WinHttpCloseHandle(hConnect); WinHttpCloseHandle(hSession);
+        error = "Gemini request failed (check internet or API key)"; return "";
+    }
+
+    std::string response;
+    DWORD avail = 0;
+    do {
+        avail = 0;
+        if (!WinHttpQueryDataAvailable(hRequest, &avail) || avail == 0) break;
+        std::string chunk(avail, '\0');
+        DWORD read = 0;
+        if (WinHttpReadData(hRequest, chunk.data(), avail, &read)) {
+            chunk.resize(read);
+            response += chunk;
+        }
+    } while (avail > 0);
+
+    WinHttpCloseHandle(hRequest);
+    WinHttpCloseHandle(hConnect);
+    WinHttpCloseHandle(hSession);
+
+    // Extract the "text" field inside Gemini's JSON response cleanly without adding a JSON library
+    size_t pos = response.find("\"text\"");
+    if (pos == std::string::npos) {
+        error = "Gemini returned an unexpected response (check your API key or quota)";
+        return "";
+    }
+    pos = response.find('"', response.find(':', pos) + 1);
+    if (pos == std::string::npos) { error = "Could not parse Gemini response"; return ""; }
+    pos++;
+    std::string text;
+    while (pos < response.size()) {
+        char c = response[pos++];
+        if (c == '\\' && pos < response.size()) {
+            char next = response[pos++];
+            if (next == 'n') text += '\n';
+            else if (next == 'r') {}
+            else if (next == 't') text += ' ';
+            else if (next == '"') text += '"';
+            else if (next == '\\') text += '\\';
+            else text += next;
+        } else if (c == '"') {
+            break;
+        } else {
+            text += c;
+        }
+    }
+    return trim(text);
 }
 
 static void saveUsersCsv(const PeopleTable& people) {
@@ -133,7 +302,7 @@ static std::string makeToken() {
     return t;
 }
 
-static std::string fmtDouble(double v, int precision = 2) {
+static std::string fmtDouble(double v, int precision) {
     std::ostringstream oss;
     oss << std::fixed << std::setprecision(precision) << v;
     return oss.str();
@@ -221,7 +390,8 @@ static void sendOk(httplib::Response& res, const std::string& extra = "") {
 // ---------- the server ----------
 void runServer(PeopleTable& people, ExpenseArray& expenses, CategoryList& categories,
     LocationGraph& graph, Person* root) {
-    loadTreasuryCsv(); // restore saved Treasury/Zakat settings on startup
+    loadExpenseExtras(expenses, graph); // restore Mall Trip items, location & GPS pins
+    loadTreasuryCsv();                  // restore saved Treasury/Zakat settings on startup
     httplib::Server server;
 
     // POST /api/login   (username, password)  ->  token
@@ -622,6 +792,50 @@ void runServer(PeopleTable& people, ExpenseArray& expenses, CategoryList& catego
         vaultTreasury.configured = true;
         saveTreasuryCsv();
         sendOk(res);
+    });
+
+    // GET /api/receipt/status : tells UI whether a Gemini API key is configured
+    server.Get("/api/receipt/status", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(dataLock);
+        Session* s = findSession(req);
+        if (s == nullptr) { sendError(res, 401, "Not logged in"); return; }
+        sendOk(res, ",\"configured\":" + std::string(loadGeminiKey().empty() ? "false" : "true"));
+    });
+
+    // POST /api/receipt/key (Admin/Dev only): saves Gemini API key locally to data/gemini_key.txt
+    server.Post("/api/receipt/key", [&](const httplib::Request& req, httplib::Response& res) {
+        std::lock_guard<std::mutex> lock(dataLock);
+        Session* s = findSession(req);
+        if (s == nullptr) { sendError(res, 401, "Not logged in"); return; }
+        if (!isAdminOrDev(*s->who)) { sendError(res, 403, "Admin or Dev access required"); return; }
+        std::string key = trim(req.get_param_value("key"));
+        if (key.length() < 10) { sendError(res, 400, "Enter a valid Gemini API key"); return; }
+        if (!saveGeminiKey(key)) { sendError(res, 500, "Could not save key to data/gemini_key.txt"); return; }
+        sendOk(res);
+    });
+
+    // POST /api/receipt/scan : sends receipt photo directly from C++ server -> Gemini Vision API
+    server.Post("/api/receipt/scan", [&](const httplib::Request& req, httplib::Response& res) {
+        std::string apiKey, mimeType, b64;
+        {
+            std::lock_guard<std::mutex> lock(dataLock);
+            Session* s = findSession(req);
+            if (s == nullptr) { sendError(res, 401, "Not logged in"); return; }
+            apiKey = loadGeminiKey();
+            if (apiKey.empty()) {
+                sendError(res, 400, "No Gemini API key set yet. Click 'Set AI Key' once to enable auto-scanning.");
+                return;
+            }
+            mimeType = trim(req.get_param_value("mimeType"));
+            if (mimeType.empty()) mimeType = "image/jpeg";
+            b64 = req.get_param_value("imageBase64");
+            if (b64.empty()) { sendError(res, 400, "Please attach a receipt photo first"); return; }
+        }
+        // Perform HTTPS call outside dataLock so other users aren't blocked while AI reads the photo
+        std::string err;
+        std::string text = callGeminiVision(apiKey, mimeType, b64, err);
+        if (!err.empty()) { sendError(res, 502, err); return; }
+        sendOk(res, ",\"text\":\"" + jsonEscape(text) + "\"");
     });
 
     // GET /api/tree (Admin/Dev only: live hierarchy from tree.cpp)

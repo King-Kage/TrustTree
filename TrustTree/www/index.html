@@ -601,20 +601,22 @@
         <span class="mono" style="font-size:18px;font-weight:800;color:var(--brand)" id="tripTotalVal">0 PKR</span>
       </div>
 
-      <!-- Receipt Screenshot & Smart Text Parser -->
+      <!-- Receipt Screenshot & Server-Side AI Vision Scanner -->
       <div class="scan-box">
-        <div class="row" style="justify-content:space-between;margin-bottom:6px">
-          <b style="font-size:13px">📷 Receipt Scanner</b>
-          <button class="ghost" style="font-size:11px;padding:4px 8px" onclick="loadDemoReceipt()">Try Sample Receipt</button>
+        <div class="row" style="justify-content:space-between;margin-bottom:6px;flex-wrap:wrap">
+          <b style="font-size:13px">📷 AI Receipt Scanner</b>
+          <div style="display:flex;gap:5px">
+            <button id="aiKeyBtn" class="ghost" style="font-size:11px;padding:4px 8px" onclick="setGeminiKey()" hidden>🔑 Set AI Key</button>
+            <button class="ghost" style="font-size:11px;padding:4px 8px" onclick="loadDemoReceipt()">Demo</button>
+          </div>
         </div>
         <input type="file" id="receiptFile" accept="image/*" onchange="previewReceipt(this)" style="font-size:12px;padding:6px">
         <img id="receiptPreview" hidden alt="Uploaded receipt preview">
-        <label style="margin-top:8px">Paste Receipt Text (or use Gemini prompt below)</label>
-        <textarea id="receiptText" rows="3" placeholder="Imtiaz Super Market&#10;Milk 1L    450&#10;Brown Bread  220&#10;Eggs 12pc   580"></textarea>
-        <div class="row" style="margin-top:6px">
-          <button class="ghost" style="font-size:11px;padding:7px" onclick="copyGeminiPrompt()">📋 Copy Gemini Prompt</button>
-          <button class="soft" style="font-size:12px;padding:7px" onclick="parseReceiptText()">Parse Into List →</button>
-        </div>
+        <button id="scanAiBtn" style="width:100%;margin-top:8px;font-size:12px;padding:8px" onclick="scanReceiptWithServer()">✨ Auto-Scan Photo With Server AI</button>
+        <div id="scanStatus" style="font-size:11px;color:var(--muted);margin-top:6px"></div>
+        <label style="margin-top:8px">Scanned / Editable Lines (auto-filled by AI)</label>
+        <textarea id="receiptText" rows="3" placeholder="Imtiaz Mall&#10;Milk 1L 450&#10;Brown Bread 220"></textarea>
+        <button class="soft" style="width:100%;margin-top:6px;font-size:12px;padding:7px" onclick="parseReceiptText()">Parse Lines Into List →</button>
       </div>
     </div>
 
@@ -718,6 +720,7 @@ async function start() {
   $("scope").hidden = !staff;
   $("addUserBtn").hidden = !staff;
   $("board").hidden = !staff;
+  $("aiKeyBtn").hidden = !staff;
   document.querySelectorAll(".admin-only").forEach(el => el.hidden = !staff);
   document.querySelectorAll(".dev-only").forEach(el => el.hidden = !isDev);
 
@@ -1170,13 +1173,57 @@ function snapGPS() {
   });
 }
 
+let receiptBase64 = "", receiptMime = "image/jpeg";
+
 function previewReceipt(input) {
   const file = input.files && input.files[0];
   if (!file) return;
+  receiptMime = file.type || "image/jpeg";
   const img = $("receiptPreview");
   img.src = URL.createObjectURL(file);
   img.hidden = false;
-  toast("Receipt attached! Paste text below or click Try Sample Receipt.");
+  const reader = new FileReader();
+  reader.onload = () => {
+    const res = String(reader.result || "");
+    receiptBase64 = res.includes(",") ? res.split(",")[1] : res;
+    $("scanStatus").textContent = "Photo ready! Click 'Auto-Scan Photo With Server AI'.";
+  };
+  reader.readAsDataURL(file);
+}
+
+async function setGeminiKey() {
+  const key = prompt("Paste your free Google Gemini API key (saved locally to data/gemini_key.txt):");
+  if (!key) return;
+  const j = await api("/api/receipt/key", "POST", { key: key.trim() });
+  if (!j.ok) { toast(j.error, false); return; }
+  toast("Gemini AI key saved on server!");
+}
+
+async function scanReceiptWithServer() {
+  if (!receiptBase64) { toast("Choose a receipt photo first!", false); return; }
+  $("scanAiBtn").disabled = true;
+  $("scanAiBtn").textContent = "⏳ Server is reading receipt...";
+  $("scanStatus").textContent = "Sending image securely to your C++ server → Gemini Vision...";
+  try {
+    const j = await api("/api/receipt/scan", "POST", {
+      mimeType: receiptMime,
+      imageBase64: receiptBase64
+    });
+    if (!j.ok) {
+      $("scanStatus").textContent = j.error;
+      toast(j.error, false);
+      return;
+    }
+    $("receiptText").value = j.text || "";
+    $("scanStatus").textContent = "Done! Review every parsed item below before clicking Save.";
+    parseReceiptText();
+  } catch (err) {
+    $("scanStatus").textContent = "Network error while contacting server.";
+    toast("Scan failed — check server console", false);
+  } finally {
+    $("scanAiBtn").disabled = false;
+    $("scanAiBtn").textContent = "✨ Auto-Scan Photo With Server AI";
+  }
 }
 
 function loadDemoReceipt() {
