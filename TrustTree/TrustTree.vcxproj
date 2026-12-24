@@ -142,6 +142,7 @@
     <ClCompile Include="adminActions.cpp" />
     <ClCompile Include="Auth.cpp" />
     <ClCompile Include="ExpenseActions.cpp" />
+    <ClCompile Include="Graph.cpp" />
     <ClCompile Include="historyLog.cpp" />
     <ClCompile Include="Input.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">false</ExcludedFromBuild>
@@ -165,6 +166,7 @@
     <ClInclude Include="ExpenseActions.h" />
     <ClInclude Include="ExpenseArray.h" />
     <ClInclude Include="ExpenseStack.h" />
+    <ClInclude Include="Graph.h" />
     <ClInclude Include="History.h" />
     <ClInclude Include="historyLog.h" />
     <ClInclude Include="Input.h" />

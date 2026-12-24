@@ -1,208 +1,738 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TrustTree</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TrustTree — Vault</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
-  :root { --bg:#2f6f5e; --card:#fff; --text:#1d2433; --muted:#7b859a; --line:#e6e9f2; --brand:#5b5bf0; --brand2:#8a5cf6;
-          --good:#18a874; --bad:#e5484d; --soft:#eef0ff; }
-  [data-theme="dark"] { --bg:#1b4437; --card:#181d2f; --text:#e8ebf5; --muted:#8e98b3; --line:#262c44; --soft:#232a4a; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: "Segoe UI", Arial, sans-serif; background:var(--bg); color:var(--text); }
-  [hidden] { display:none !important; }
-  button { font:inherit; cursor:pointer; border:none; border-radius:8px; padding:9px 14px; background:var(--brand); color:#fff; }
-  button:hover { opacity:.9; }
-  button.ghost { background:var(--soft); color:var(--brand); }
-  button.danger { background:transparent; color:var(--bad); padding:6px 8px; }
-  button.link { background:transparent; color:var(--brand); padding:6px 8px; }
-  input, select { font:inherit; padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); }
+  :root {
+    --bg: #070a08;
+    --bg2: #0a100c;
+    --card: #0f1712;
+    --card-hi: #142019;
+    --text: #f4f7f5;
+    --muted: #8fa697;
+    --line: #1e3526;
+    --line-hi: #2f5c3e;
+    --brand: #1ed760;
+    --brand-dim: rgba(30, 215, 96, 0.14);
+    --brand-glow: rgba(30, 215, 96, 0.35);
+    --good: #1ed760;
+    --warn: #e5c07b;
+    --bad: #ff5f6d;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+  body {
+    background-image:
+      radial-gradient(circle at 12% 0%, rgba(30, 215, 96, 0.11), transparent 36%),
+      radial-gradient(circle at 88% 100%, rgba(30, 215, 96, 0.08), transparent 34%),
+      linear-gradient(rgba(30, 215, 96, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30, 215, 96, 0.025) 1px, transparent 1px);
+    background-size: auto, auto, 36px 36px, 36px 36px;
+    background-attachment: fixed;
+  }
+  [hidden] { display: none !important; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-  /* login */
-  #loginView { min-height:100vh; display:flex; align-items:center; justify-content:center;
-               background:linear-gradient(135deg,var(--brand),var(--brand2)); }
-  .loginCard { background:var(--card); padding:32px; border-radius:16px; width:340px; box-shadow:0 20px 50px rgba(0,0,0,.25); }
-  .loginCard input { width:100%; margin:6px 0; } .loginCard button { width:100%; margin-top:10px; }
-  .logo { font-size:26px; font-weight:700; } .logo span { color:var(--brand); }
+  /* ---------- buttons & inputs ---------- */
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; border: 1px solid transparent;
+    border-radius: 10px; padding: 10px 15px; background: var(--brand); color: #050806;
+    transition: transform .12s ease, box-shadow .18s ease, background .15s ease, border-color .15s ease;
+  }
+  button:hover { transform: translateY(-1px); box-shadow: 0 0 18px var(--brand-glow); }
+  button:active { transform: scale(.98); }
+  button.ghost { background: var(--card-hi); color: var(--text); border-color: var(--line); box-shadow: none; }
+  button.ghost:hover { border-color: var(--brand); color: var(--brand); box-shadow: 0 0 14px rgba(30,215,96,.15); }
+  button.soft { background: var(--brand-dim); color: var(--brand); border-color: rgba(30,215,96,.3); box-shadow: none; }
+  button.danger { background: transparent; color: var(--bad); padding: 6px 9px; font-weight: 600; box-shadow: none; }
+  button.danger:hover { background: rgba(255,95,109,.12); box-shadow: none; }
+  button.link { background: transparent; color: var(--brand); padding: 6px 9px; font-weight: 600; box-shadow: none; }
+  button.link:hover { background: var(--brand-dim); box-shadow: none; }
 
-  /* layout */
-  #appView { display:flex; min-height:100vh; }
-  aside { width:220px; background:var(--card); border-right:1px solid var(--line); padding:20px 14px; display:flex; flex-direction:column; position:sticky; top:0; height:100vh; }
-  .nav { padding:10px 12px; border-radius:8px; margin:3px 0; color:var(--muted); }
-  .nav.on { background:var(--soft); color:var(--brand); font-weight:600; }
-  .nav small { font-size:11px; background:var(--line); border-radius:8px; padding:1px 6px; margin-left:4px; }
-  .grow { flex:1; }
-  .userbox { border-top:1px solid var(--line); padding-top:14px; font-size:14px; }
-  .badge { background:var(--soft); color:var(--brand); padding:2px 9px; border-radius:10px; font-size:12px; }
-  main { flex:1; padding:26px 30px; max-width:1100px; }
-  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
-  .head h1 { margin:0; font-size:24px; color:#fff; }
+  input, select, textarea {
+    font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: #0a100c; color: var(--text); outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(30,215,96,.14); }
+  textarea { width: 100%; resize: vertical; font-family: var(--mono); font-size: 12px; }
 
-  /* stat cards */
-  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin-bottom:18px; }
-  .stat { background:var(--card); border-radius:14px; padding:16px 18px; border:1px solid var(--line); }
-  .stat .lbl { color:var(--muted); font-size:13px; } .stat .val { font-size:24px; font-weight:700; margin-top:4px; }
+  /* ---------- login ---------- */
+  #loginView {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .loginCard {
+    width: 100%; max-width: 390px; background: rgba(15, 23, 18, 0.94);
+    border: 1px solid var(--line-hi); border-radius: 20px; padding: 34px 28px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(30, 215, 96, 0.08);
+  }
+  .logo { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; display: flex; align-items: center; gap: 8px; }
+  .logo .dot { width: 10px; height: 10px; border-radius: 99px; background: var(--brand); box-shadow: 0 0 12px var(--brand); }
+  .logo span { color: var(--brand); }
+  .loginCard input { width: 100%; margin-top: 10px; }
+  .loginCard button { width: 100%; margin-top: 16px; padding: 12px; font-size: 15px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 14px; line-height: 1.5; border-top: 1px solid var(--line); padding-top: 12px; }
 
-  /* table */
-  .panel { background:var(--card); border-radius:14px; border:1px solid var(--line); padding:16px; }
-  .tools { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; } .tools input { flex:1; min-width:160px; }
-  table { width:100%; border-collapse:collapse; }
-  th { text-align:left; color:var(--muted); font-size:12px; text-transform:uppercase; padding:8px; border-bottom:1px solid var(--line); }
-  td { padding:10px 8px; border-bottom:1px solid var(--line); }
-  .num { text-align:right; }
-  .chip { background:var(--soft); color:var(--brand); padding:2px 10px; border-radius:10px; font-size:12px; }
-  .empty { text-align:center; color:var(--muted); padding:30px; }
+  /* ---------- app shell ---------- */
+  #appView { display: flex; min-height: 100vh; }
+  aside {
+    width: 245px; background: rgba(10, 16, 12, 0.95); border-right: 1px solid var(--line);
+    padding: 22px 14px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; flex-shrink: 0;
+  }
+  .nav {
+    display: flex; align-items: center; gap: 10px; padding: 11px 13px; border-radius: 11px;
+    margin: 3px 0; color: var(--muted); font-weight: 600; cursor: pointer; border: 1px solid transparent;
+    transition: all .15s ease;
+  }
+  .nav:hover { color: var(--text); background: rgba(30,215,96,.05); }
+  .nav.on { background: var(--brand-dim); color: var(--brand); border-color: rgba(30,215,96,.28); }
+  .grow { flex: 1; }
+  .userbox { border-top: 1px solid var(--line); padding-top: 14px; font-size: 14px; }
+  .userbox .row-btns { display: flex; gap: 6px; margin-top: 10px; }
+  .userbox .row-btns button { flex: 1; padding: 8px; font-size: 12px; }
+  .badge {
+    background: var(--brand-dim); color: var(--brand); border: 1px solid rgba(30,215,96,.3);
+    padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; font-family: var(--mono);
+  }
 
-  /* modal + toasts */
-  #modal { position:fixed; inset:0; background:rgba(10,14,30,.55); display:flex; align-items:center; justify-content:center; z-index:5; }
-  .box { background:var(--card); border-radius:16px; padding:24px; width:400px; max-width:92vw; }
-  .box h2 { margin-top:0; } .box label { font-size:13px; color:var(--muted); display:block; margin-top:10px; }
-  .box input, .box select { width:100%; } .row { display:flex; gap:8px; } .row select { flex:1; }
-  #formMsg { color:var(--bad); min-height:20px; margin-top:8px; font-size:14px; }
-  #toasts { position:fixed; right:20px; bottom:20px; z-index:9; }
-  .toast { background:var(--text); color:var(--bg); padding:11px 16px; border-radius:10px; margin-top:8px; border-left:5px solid var(--good); }
-  .toast.bad { border-left-color:var(--bad); }
-  @media (max-width:760px) { aside { display:none; } main { padding:16px; } }
+  main { flex: 1; padding: 24px 26px 96px; max-width: 1140px; width: 100%; margin: 0 auto; min-width: 0; }
+
+  /* ---------- hero banner ---------- */
+  .hero {
+    background: linear-gradient(135deg, #0f1b13 0%, #0b140e 65%, #112418 100%);
+    border: 1px solid var(--line-hi); border-radius: 20px; padding: 22px;
+    margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 16px;
+    align-items: center; justify-content: space-between;
+    box-shadow: 0 12px 35px rgba(0,0,0,.35);
+  }
+  .hero h1 { margin: 0; font-size: 26px; letter-spacing: -0.4px; }
+  .hero h1 span { color: var(--brand); }
+  .hero p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .quick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* ---------- stat grid ---------- */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+    transition: border-color .15s, transform .15s;
+  }
+  .stat:hover { border-color: var(--line-hi); transform: translateY(-2px); }
+  .stat .lbl { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .stat .val { font-size: 22px; font-weight: 800; margin-top: 6px; font-family: var(--mono); color: var(--text); }
+  .stat .val.accent { color: var(--brand); }
+
+  /* ---------- panels ---------- */
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 18px; margin-bottom: 18px;
+  }
+  .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .panel-head h2 { margin: 0; font-size: 16px; letter-spacing: -0.2px; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tools input { flex: 1; min-width: 170px; }
+
+  /* ---------- category bars & widgets ---------- */
+  .widgets-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .widgets-2 .panel { margin-bottom: 0; }
+  .bars { display: flex; flex-direction: column; gap: 9px; }
+  .bar-row { display: grid; grid-template-columns: 92px 1fr 84px; gap: 10px; align-items: center; font-size: 12px; }
+  .bar-track { height: 9px; background: #0a100c; border-radius: 99px; border: 1px solid var(--line); overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #169c46, #1ed760); border-radius: 99px; box-shadow: 0 0 10px rgba(30,215,96,.35); transition: width .4s ease; }
+  .budget-track { height: 12px; background: #0a100c; border-radius: 99px; border: 1px solid var(--line); overflow: hidden; margin: 10px 0 8px; }
+  .budget-fill { height: 100%; background: linear-gradient(90deg, #169c46, #1ed760); border-radius: 99px; transition: width .4s ease, background .3s ease; }
+  .budget-fill.warn { background: linear-gradient(90deg, #c99738, #e5c07b); }
+  .budget-fill.over { background: linear-gradient(90deg, #c93b47, #ff5f6d); }
+  .heatmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(18px, 1fr)); gap: 5px; margin-top: 10px; }
+  .hm-cell {
+    aspect-ratio: 1; border-radius: 4px; background: #0a100c; border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center; font-size: 9px; color: var(--muted); font-family: var(--mono);
+  }
+  .hm-cell.l1 { background: rgba(30,215,96,.18); border-color: rgba(30,215,96,.35); color: var(--text); }
+  .hm-cell.l2 { background: rgba(30,215,96,.42); border-color: rgba(30,215,96,.65); color: #050806; font-weight: 700; }
+  .hm-cell.l3 { background: #1ed760; border-color: #1ed760; color: #050806; font-weight: 800; box-shadow: 0 0 8px rgba(30,215,96,.4); }
+  .hotspots { display: flex; flex-direction: column; gap: 7px; }
+  .hs-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 10px; background: #0b120d; border: 1px solid var(--line); font-size: 13px; }
+  .exp-card.compact { padding: 9px 12px; }
+  .exp-card.compact .exp-title { font-size: 13.5px; }
+  .exp-card.compact .exp-amt { font-size: 15px; }
+  .feed-more { width: 100%; margin-top: 10px; }
+
+  /* ---------- expandable trip / expense feed ---------- */
+  .feed { display: flex; flex-direction: column; gap: 9px; }
+  .exp-card {
+    background: #0b120d; border: 1px solid var(--line); border-radius: 14px;
+    padding: 13px 15px; transition: border-color .15s ease;
+  }
+  .exp-card:hover { border-color: var(--line-hi); }
+  .exp-card.is-trip { cursor: pointer; }
+  .exp-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .exp-left { min-width: 0; flex: 1; }
+  .exp-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .exp-meta { font-size: 12px; color: var(--muted); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .exp-right { text-align: right; flex-shrink: 0; }
+  .exp-amt { font-family: var(--mono); font-size: 17px; font-weight: 800; color: var(--brand); }
+  .exp-acts { display: flex; gap: 2px; justify-content: flex-end; margin-top: 4px; }
+  .chip {
+    background: var(--brand-dim); color: var(--brand); border: 1px solid rgba(30,215,96,.25);
+    padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600;
+  }
+  .loc-pill {
+    background: #142019; color: var(--text); border: 1px solid var(--line-hi);
+    padding: 2px 8px; border-radius: 99px; font-size: 11px;
+  }
+  .trip-items {
+    margin-top: 11px; padding-top: 11px; border-top: 1px dashed var(--line-hi);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .trip-line { display: flex; justify-content: space-between; font-size: 13px; color: var(--text); padding: 3px 6px; border-radius: 6px; background: rgba(30,215,96,.04); }
+  .empty { text-align: center; color: var(--muted); padding: 30px; font-size: 14px; }
+
+  /* ---------- graph view ---------- */
+  .graph-wrap {
+    background: #060907; border: 1px solid var(--line-hi); border-radius: 16px;
+    padding: 12px; overflow: hidden;
+  }
+  #graphSvg { width: 100%; height: auto; display: block; max-height: 410px; }
+  .algo-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .algo-note {
+    margin-top: 12px; padding: 12px 14px; border-radius: 12px;
+    background: rgba(30,215,96,.06); border: 1px solid rgba(30,215,96,.25); font-size: 13px; line-height: 1.5;
+  }
+  .order-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .order-pill { font-family: var(--mono); font-size: 11px; padding: 4px 8px; border-radius: 8px; background: #0f1712; border: 1px solid var(--line-hi); color: var(--brand); }
+
+  /* ---------- admin tree ---------- */
+  .tree-node { margin-left: 20px; border-left: 2px solid var(--line-hi); padding-left: 14px; margin-top: 8px; }
+  .tree-root { margin-left: 0; border-left: none; padding-left: 0; }
+  .tree-card {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px;
+    background: #0b120d; border: 1px solid var(--line-hi); font-weight: 700;
+  }
+
+  /* ---------- modals ---------- */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(3, 6, 4, 0.78); backdrop-filter: blur(5px);
+    display: flex; align-items: center; justify-content: center; z-index: 20; padding: 14px;
+  }
+  .box {
+    background: var(--card); border: 1px solid var(--line-hi); border-radius: 20px;
+    padding: 22px; width: 460px; max-width: 100%; max-height: 92vh; overflow-y: auto;
+    box-shadow: 0 24px 70px rgba(0,0,0,.7);
+  }
+  .box h2 { margin: 0 0 12px; font-size: 19px; }
+  .box label { font-size: 12px; color: var(--muted); display: block; margin: 11px 0 4px; text-transform: uppercase; letter-spacing: .4px; }
+  .box input, .box select { width: 100%; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  .row > button { flex: 0 0 auto; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #0a100c; padding: 4px; border-radius: 12px; border: 1px solid var(--line); margin-bottom: 10px; }
+  .seg button { background: transparent; color: var(--muted); box-shadow: none; padding: 8px; font-size: 13px; }
+  .seg button.on { background: var(--brand); color: #050806; }
+
+  .loc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .loc-chip {
+    padding: 5px 10px; font-size: 12px; border-radius: 99px; background: #0a100c;
+    color: var(--muted); border: 1px solid var(--line); cursor: pointer;
+  }
+  .loc-chip.on { background: var(--brand-dim); color: var(--brand); border-color: var(--brand); }
+
+  .item-row { display: grid; grid-template-columns: 1fr 96px 34px; gap: 6px; margin-bottom: 6px; }
+  .item-row button { padding: 6px; }
+  .trip-total-bar {
+    display: flex; justify-content: space-between; align-items: center; margin-top: 8px;
+    padding: 10px 12px; border-radius: 10px; background: rgba(30,215,96,.1); border: 1px solid rgba(30,215,96,.3);
+  }
+  .scan-box {
+    margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px dashed var(--line-hi); background: #090e0b;
+  }
+  #receiptPreview { max-width: 100%; max-height: 140px; border-radius: 8px; margin-top: 8px; border: 1px solid var(--line); }
+  #formMsg, #f2msg { color: var(--bad); min-height: 20px; margin-top: 8px; font-size: 13px; }
+
+  /* ---------- mobile bottom bar ---------- */
+  #bottomNav {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 15;
+    background: rgba(10, 16, 12, 0.96); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line-hi); padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    justify-content: space-around; align-items: center;
+  }
+  .bnav {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 11px; color: var(--muted); background: transparent; padding: 6px 10px; border: none; box-shadow: none;
+  }
+  .bnav.on { color: var(--brand); }
+  .bnav:hover { box-shadow: none; transform: none; }
+  .bnav.fab {
+    background: var(--brand); color: #050806; width: 44px; height: 44px; border-radius: 14px;
+    justify-content: center; font-size: 22px; font-weight: 800; box-shadow: 0 0 18px var(--brand-glow);
+  }
+
+  /* ---------- toasts ---------- */
+  #toasts { position: fixed; right: 16px; bottom: 80px; z-index: 30; }
+  .toast {
+    background: #101b14; color: var(--text); padding: 11px 16px; border-radius: 12px;
+    margin-top: 8px; border: 1px solid var(--line-hi); border-left: 4px solid var(--brand);
+    font-size: 13px; box-shadow: 0 12px 30px rgba(0,0,0,.5);
+  }
+  .toast.bad { border-left-color: var(--bad); }
+
+  @media (max-width: 860px) {
+    aside { display: none; }
+    #bottomNav { display: flex; }
+    main { padding: 16px 14px 96px; }
+    .hero h1 { font-size: 22px; }
+  }
 </style>
 </head>
 <body>
 
+<!-- ==================== LOGIN VIEW ==================== -->
 <div id="loginView">
   <div class="loginCard">
-    <div class="logo">Trust<span>Tree</span></div>
-    <p style="color:var(--muted)">Sign in to manage your expenses</p>
-    <input id="u" placeholder="Username">
-    <input id="p" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')login()">
-    <button onclick="login()">Sign in</button>
-    <div id="loginMsg" style="color:var(--bad);min-height:20px;margin-top:8px"></div>
+    <div class="logo"><span class="dot"></span>Trust<span>Tree</span></div>
+    <p style="color:var(--muted);margin:8px 0 14px;font-size:14px">Family expense vault · local Wi-Fi server</p>
+    <input id="u" placeholder="Username (e.g. dev, dad, musab)" autocomplete="username">
+    <input id="p" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+    <button onclick="login()">Enter Vault →</button>
+    <div id="loginMsg" style="color:var(--bad);min-height:20px;margin-top:8px;font-size:13px"></div>
+    <div class="hint">
+      <b>Starter logins:</b><br>
+      <span class="mono">dev / dev123</span> (Developer) · <span class="mono">john / john123</span> (Admin) · <span class="mono">lucas / lucas123</span> (User)
+    </div>
   </div>
 </div>
 
+<!-- ==================== MAIN APP SHELL ==================== -->
 <div id="appView" hidden>
   <aside>
-    <div class="logo" style="margin-bottom:20px">Trust<span>Tree</span></div>
-    <div class="nav on">📊 Dashboard</div>
-    <div class="nav">📈 Charts <small>soon</small></div>
-    <div class="nav">🌳 Admin tree <small>soon</small></div>
+    <div class="logo" style="margin-bottom:22px"><span class="dot"></span>Trust<span>Tree</span></div>
+    <div class="nav on" data-tab="home" onclick="switchTab('home')">⚡ Dashboard</div>
+    <div class="nav dev-only" data-tab="treasury" onclick="switchTab('treasury')" hidden>💰 Treasury &amp; Zakat</div>
+    <div class="nav" data-tab="map" onclick="switchTab('map')">🗺 Real Map</div>
+    <div class="nav admin-only" data-tab="tree" onclick="switchTab('tree')" hidden>🌳 Admin Tree</div>
     <div class="grow"></div>
     <div class="userbox">
-      <b id="who"></b> <span class="badge" id="role"></span><br><br>
-      <button class="ghost" onclick="toggleTheme()">🌓 Theme</button>
-      <button class="ghost" onclick="openForm('pass')">🔑 Password</button>
-      <button class="ghost" onclick="logout()">Logout</button>
+      <b id="who"></b> <span class="badge" id="role"></span>
+      <div class="row-btns">
+        <button class="ghost" onclick="openForm('pass')">🔑 Pass</button>
+        <button class="ghost" onclick="logout()">Logout</button>
+      </div>
     </div>
   </aside>
 
   <main>
-    <div class="head">
-      <h1>Dashboard</h1>
-      <div><button id="addUserBtn" class="ghost" onclick="openForm('user')" hidden>＋ Add user</button> <button onclick="openModal()">＋ Add expense</button></div>
-    </div>
-
-    <div class="stats">
-      <div class="stat"><div class="lbl">Total spent</div><div class="val" id="sTotal">0</div></div>
-      <div class="stat"><div class="lbl">This month</div><div class="val" id="sMonth">0</div></div>
-      <div class="stat"><div class="lbl">Top category</div><div class="val" id="sTop">-</div></div>
-      <div class="stat"><div class="lbl">Expenses</div><div class="val" id="sCount">0</div></div>
-    </div>
-
-    <div class="panel" id="board" hidden style="margin-bottom:18px">
-      <div class="tools" style="justify-content:space-between"><b>🏆 Leaderboard</b>
-        <select id="boardScope" onchange="renderBoard()"><option value="month">This month</option><option value="all">Overall</option></select></div>
-      <div class="stats" id="boardCards" style="margin:0"></div>
-    </div>
-
-    <div class="panel">
-      <div class="tools">
-        <input id="search" placeholder="🔍 Search description, category, owner" oninput="render()">
-        <select id="catFilter" onchange="render()"></select>
-        <select id="scope" onchange="render()" hidden>
-          <option value="all">All expenses</option><option value="mine">Only my expenses</option>
-        </select>
-        <button class="ghost" onclick="undo()">↩ Undo last delete</button>
+    <!-- ===== TAB: DASHBOARD ===== -->
+    <section id="tab-home">
+      <div class="hero">
+        <div>
+          <h1>Welcome back, <span id="heroName">vault</span></h1>
+          <p id="heroSub">Track expenses, mall shopping lists &amp; family routes in real time.</p>
+        </div>
+        <div class="quick-actions">
+          <button onclick="openModal(null, 'single')">＋ Expense</button>
+          <button class="soft" onclick="openModal(null, 'trip')">🛒 Mall Trip</button>
+          <button class="ghost" onclick="openModal(null, 'scan')">📷 Scan Receipt</button>
+          <button id="addUserBtn" class="ghost" onclick="openForm('user')" hidden>＋ User</button>
+        </div>
       </div>
-      <table>
-        <thead><tr><th>ID</th><th>Date</th><th>Category</th><th>Description</th><th class="num">Amount</th><th>Owner</th><th></th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <div id="empty" class="empty" hidden>No expenses match.</div>
-    </div>
+
+      <div class="panel dev-only" id="treasuryStrip" hidden style="border-color:var(--line-hi);background:linear-gradient(135deg,#0f1c14,#0b130e)">
+        <div class="panel-head">
+          <h2>💰 Live Treasury Pulse <span class="badge">DEV ONLY</span></h2>
+          <button class="ghost" style="font-size:11px;padding:4px 9px" onclick="openTreasurySetup()">Edit Vault</button>
+        </div>
+        <div class="stats" style="margin:0">
+          <div class="stat"><div class="lbl">Live Whole Balance</div><div class="val accent" id="tsWhole">0</div></div>
+          <div class="stat"><div class="lbl">Monthly Net Flow</div><div class="val" id="tsNet">0</div></div>
+          <div class="stat"><div class="lbl">Active In-Use</div><div class="val" id="tsActive">0</div></div>
+          <div class="stat"><div class="lbl">Zakat Remaining</div><div class="val" id="tsZakat">0</div></div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="lbl">Total Spent</div><div class="val accent" id="sTotal">0</div></div>
+        <div class="stat"><div class="lbl">This Month</div><div class="val" id="sMonth">0</div></div>
+        <div class="stat"><div class="lbl">Top Category</div><div class="val" id="sTop">-</div></div>
+        <div class="stat"><div class="lbl">Entries</div><div class="val" id="sCount">0</div></div>
+      </div>
+
+      <div class="widgets-2">
+        <div class="panel">
+          <div class="panel-head"><h2>🎯 Monthly Budget Pulse</h2><button class="ghost" style="font-size:11px;padding:4px 9px" onclick="setMonthlyBudget()">Set Goal</button></div>
+          <div class="mono" style="font-size:20px;font-weight:800" id="budgetHeadline">0 / 100,000 PKR</div>
+          <div class="budget-track"><div class="budget-fill" id="budgetFill" style="width:0%"></div></div>
+          <div style="font-size:12px;color:var(--muted)" id="budgetSub">Adjust your monthly vault target anytime.</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>📍 Top Spend Hotspots</h2><span class="badge">BY SHOP</span></div>
+          <div class="hotspots" id="hotspotList"></div>
+        </div>
+      </div>
+
+      <div class="widgets-2">
+        <div class="panel" id="catChartPanel">
+          <div class="panel-head"><h2>📊 Spending Breakdown</h2><span class="badge" id="catChartHint">LIVE</span></div>
+          <div class="bars" id="catBars"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>🟩 Activity Heatmap</h2><span class="badge" id="hmMonth">THIS MONTH</span></div>
+          <div style="font-size:12px;color:var(--muted)">Brighter squares = bigger spending days.</div>
+          <div class="heatmap" id="heatmap"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>📅 Recurring Bills <span class="badge" id="billsSummary">THIS MONTH</span></h2>
+          <button class="ghost" style="font-size:11px;padding:4px 9px" onclick="addRecurringBill()">＋ Bill</button>
+        </div>
+        <div class="hotspots" id="recurringBillsList"></div>
+      </div>
+
+      <div class="panel" id="board" hidden>
+        <div class="panel-head">
+          <h2>🏆 Family Leaderboard</h2>
+          <select id="boardScope" onchange="renderBoard()" style="width:auto">
+            <option value="month">This month</option>
+            <option value="all">Overall</option>
+          </select>
+        </div>
+        <div class="stats" id="boardCards" style="margin:0"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>🧾 Activity Feed <span class="badge" id="feedCountBadge">0</span></h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="ghost" onclick="toggleCompact()" id="compactBtn" style="font-size:12px;padding:6px 10px">Compact</button>
+            <button class="ghost" onclick="toggleFeedBody()" id="hideFeedBtn" style="font-size:12px;padding:6px 10px">Hide</button>
+            <button class="ghost" onclick="undo()" style="font-size:12px;padding:6px 10px">↩ Undo</button>
+          </div>
+        </div>
+        <div id="feedBody">
+          <div class="tools">
+            <input id="search" placeholder="Search trip, item, category, location..." oninput="resetFeedLimit();render()">
+            <select id="sortBy" onchange="render()" style="width:auto">
+              <option value="newest">Sort: Newest</option>
+              <option value="highest">Sort: Highest PKR</option>
+              <option value="lowest">Sort: Lowest PKR</option>
+              <option value="category">Sort: Category</option>
+            </select>
+            <select id="catFilter" onchange="resetFeedLimit();render()"></select>
+            <select id="scope" onchange="resetFeedLimit();render()" hidden>
+              <option value="all">All expenses</option>
+              <option value="mine">Only mine</option>
+            </select>
+          </div>
+          <div class="feed" id="feed"></div>
+          <button id="showMoreBtn" class="soft feed-more" onclick="showMoreFeed()" hidden>Show more</button>
+          <div id="empty" class="empty" hidden>No expenses match your filters.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== TAB: TREASURY & ZAKAT (DEV ONLY) ===== -->
+    <section id="tab-treasury" hidden>
+      <div class="hero">
+        <div>
+          <h1>Treasury &amp; <span>Zakat Vault</span></h1>
+          <p>Track your whole savings, separate active cash from reserves, apply monthly income automatically, and calculate 2.5% Zakat due.</p>
+        </div>
+        <button onclick="openTreasurySetup()">⚙ Configure Vault</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="lbl">Whole Savings (Base)</div><div class="val" id="trWholeBase">0</div></div>
+        <div class="stat"><div class="lbl">Live Whole Balance</div><div class="val accent" id="trWholeLive">0</div></div>
+        <div class="stat"><div class="lbl">Monthly Income</div><div class="val" id="trIncome">0</div></div>
+        <div class="stat"><div class="lbl">This Month Spend</div><div class="val" id="trMonthSpend">0</div></div>
+      </div>
+
+      <div class="widgets-2">
+        <div class="panel">
+          <div class="panel-head"><h2>🏦 Savings Buckets</h2><span class="badge" id="trModeBadge">SPLIT</span></div>
+          <div class="hotspots" id="trBuckets"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>🌙 Zakat Calculator (2.5%)</h2><span class="badge">LIVE</span></div>
+          <div class="hotspots" id="trZakatRows"></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5">
+            Any expense logged under category <b>Zakat</b> automatically reduces your <b>Remaining Zakat Due</b>!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== TAB: FREE LEAFLET + OPENSTREETMAP MAP ===== -->
+    <section id="tab-map" hidden>
+      <div class="hero">
+        <div>
+          <h1>Real <span>Expense Map</span></h1>
+          <p>Powered by free <b>Leaflet + OpenStreetMap</b> (zero API key, zero credit card). Click any expense's GPS pin or tap the map to log a new spot.</p>
+        </div>
+        <button class="soft" onclick="centerMapOnGPS()">📍 My Location</button>
+      </div>
+      <div class="panel" style="padding:12px">
+        <div id="leafletMap" style="height:430px;width:100%;border-radius:14px;border:1px solid var(--line-hi);background:#0a100c"></div>
+        <div id="mapStatus" style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5"></div>
+      </div>
+    </section>
+
+    <!-- ===== TAB: ADMIN TREE (ADMIN/DEV) ===== -->
+    <section id="tab-tree" hidden>
+      <div class="hero">
+        <div>
+          <h1>Admin <span>Trust Tree</span></h1>
+          <p>Live hierarchy from your C++ <span class="mono">tree.cpp</span> pointer structure.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div id="treeContainer"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>👥 Standard Users</h2></div>
+        <div id="treeUsers" class="order-pills"></div>
+      </div>
+    </section>
   </main>
 </div>
 
-<div id="modal" hidden onclick="if(event.target===this)closeModal()">
+<!-- ==================== MOBILE BOTTOM NAV ==================== -->
+<nav id="bottomNav" hidden>
+  <button class="bnav on" data-tab="home" onclick="switchTab('home')">⚡<span>Vault</span></button>
+  <button class="bnav dev-only" data-tab="treasury" onclick="switchTab('treasury')" hidden>💰<span>Treasury</span></button>
+  <button class="bnav fab" onclick="openModal(null, 'trip')" aria-label="Add expense or mall trip">＋</button>
+  <button class="bnav admin-only" data-tab="tree" onclick="switchTab('tree')" hidden>🌳<span>Tree</span></button>
+  <button class="bnav" onclick="openForm('pass')">🔑<span>Pass</span></button>
+</nav>
+
+<!-- ==================== FIRST-TIME TREASURY SETUP WIZARD (DEV) ==================== -->
+<div id="treasuryModal" class="modal-bg" hidden onclick="if(event.target===this)this.hidden=true">
   <div class="box">
-    <h2 id="formTitle">Add expense</h2>
-    <div id="ownerWrap"><label>Owner (blank = me)</label><div class="row"><input id="owner"><button class="ghost" onclick="openForm('user')">＋ User</button></div></div>
-    <label>Date (day/month/year)</label><input id="date" placeholder="DD/MM/YYYY" maxlength="10">
-    <label>Category</label>
-    <div class="row"><select id="category"></select><button id="newCatBtn" class="ghost" onclick="newCategory()" hidden>＋ New</button><button id="renCatBtn" class="ghost" onclick="renameCategory()" hidden>✎ Rename</button></div>
-    <label>Description (max 30)</label><input id="description" maxlength="30">
-    <label>Amount (PKR)</label><input id="amount" type="number" min="1">
-    <div id="formMsg"></div>
-    <div style="text-align:right"><button class="ghost" onclick="closeModal()">Cancel</button> <button id="saveBtn" onclick="save()">Add</button></div>
+    <h2 id="trModalTitle">Set Up Your Vault</h2>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 12px">Tell TrustTree your savings &amp; monthly income so it can track your live balance and 2.5% Zakat automatically.</p>
+
+    <div class="seg">
+      <button id="tmSplit" class="on" onclick="setTreasuryMode('split')">Split Savings</button>
+      <button id="tmWhole" onclick="setTreasuryMode('whole')">One Whole Amount</button>
+    </div>
+
+    <div id="tmSplitWrap">
+      <label>Whole Savings (PKR)</label>
+      <input id="inWholeSplit" type="number" min="0" placeholder="e.g. 600000" oninput="updateNonZakatPreview()">
+      <label>Active / In-Use Cash (PKR)</label>
+      <input id="inActive" type="number" min="0" placeholder="e.g. 120000">
+      <label>Zakat-Obliged Portion (PKR)</label>
+      <input id="inZakat" type="number" min="0" placeholder="e.g. 400000" oninput="updateNonZakatPreview()">
+      <div class="trip-total-bar" style="margin-top:8px">
+        <span style="font-size:12px;color:var(--muted)">Non-Zakat (auto: Whole − Zakat)</span>
+        <span class="mono" style="font-size:14px;font-weight:700;color:var(--text)" id="nonZakatAuto">0 PKR</span>
+      </div>
+    </div>
+
+    <div id="tmWholeWrap" hidden>
+      <label>Whole Savings Amount (PKR)</label>
+      <input id="inWhole" type="number" min="0" placeholder="e.g. 600000">
+      <label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px;color:var(--text);margin-top:10px">
+        <input id="inAllZakat" type="checkbox" style="width:auto" checked> This whole savings amount is Zakat-obliged (2.5%)
+      </label>
+    </div>
+
+    <label>Recurring Monthly Income (PKR)</label>
+    <input id="inIncome" type="number" min="0" placeholder="e.g. 150000">
+    <div style="font-size:11px;color:var(--muted);margin-top:4px">Monthly expenses are automatically subtracted from this income to show live Net Flow.</div>
+
+    <div id="trMsg" style="color:var(--bad);min-height:18px;margin-top:8px;font-size:13px"></div>
+    <div style="text-align:right;margin-top:10px">
+      <button class="ghost" onclick="$('treasuryModal').hidden=true">Later</button>
+      <button onclick="saveTreasury()">Save Vault Setup</button>
+    </div>
   </div>
 </div>
-<div id="m2" hidden style="position:fixed;inset:0;background:rgba(10,14,30,.55);display:flex;align-items:center;justify-content:center;z-index:6">
+
+<!-- ==================== ADD / EDIT EXPENSE & MALL TRIP MODAL ==================== -->
+<div id="modal" class="modal-bg" hidden onclick="if(event.target===this)closeModal()">
   <div class="box">
+    <h2 id="formTitle">Add expense</h2>
+
+    <div class="seg" id="modeSwitch">
+      <button id="mSingle" class="on" onclick="setEntryMode('single')">Quick Expense</button>
+      <button id="mTrip" onclick="setEntryMode('trip')">🛒 Mall Shopping List</button>
+    </div>
+
+    <div id="ownerWrap">
+      <label>Owner (blank = me)</label>
+      <div class="row"><input id="owner" placeholder="username"><button class="ghost" onclick="openForm('user')">＋ User</button></div>
+    </div>
+
+    <div class="row">
+      <div><label>Date (DD/MM/YYYY)</label><input id="date" placeholder="DD/MM/YYYY" maxlength="10"></div>
+      <div>
+        <label>Category</label>
+        <select id="category"></select>
+      </div>
+    </div>
+    <div id="catAdminRow" class="row" style="margin-top:6px" hidden>
+      <button class="ghost" style="font-size:12px;padding:6px 10px" onclick="newCategory()">＋ New Category</button>
+      <button class="ghost" style="font-size:12px;padding:6px 10px" onclick="renameCategory()">✎ Rename Category</button>
+    </div>
+
+    <label id="descLabel">Description (max 30)</label>
+    <input id="description" maxlength="30" placeholder="e.g. Imtiaz Mall Run">
+
+    <!-- Quick 1-line amount -->
+    <div id="singleAmountWrap">
+      <label>Amount (PKR)</label>
+      <input id="amount" type="number" min="1" placeholder="e.g. 1500">
+    </div>
+
+    <!-- Multi-item Mall Trip list -->
+    <div id="tripItemsWrap" hidden>
+      <label>Items &amp; Prices (Total updates automatically)</label>
+      <div id="itemRows"></div>
+      <button class="soft" style="width:100%;font-size:12px;padding:7px" onclick="addItemRow('', '')">＋ Add Item Row</button>
+      <div class="trip-total-bar">
+        <span style="font-size:13px;color:var(--muted)">Trip Total</span>
+        <span class="mono" style="font-size:18px;font-weight:800;color:var(--brand)" id="tripTotalVal">0 PKR</span>
+      </div>
+
+      <!-- Receipt Screenshot & Smart Text Parser -->
+      <div class="scan-box">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <b style="font-size:13px">📷 Receipt Scanner</b>
+          <button class="ghost" style="font-size:11px;padding:4px 8px" onclick="loadDemoReceipt()">Try Sample Receipt</button>
+        </div>
+        <input type="file" id="receiptFile" accept="image/*" onchange="previewReceipt(this)" style="font-size:12px;padding:6px">
+        <img id="receiptPreview" hidden alt="Uploaded receipt preview">
+        <label style="margin-top:8px">Paste Receipt Text (or use Gemini prompt below)</label>
+        <textarea id="receiptText" rows="3" placeholder="Imtiaz Super Market&#10;Milk 1L    450&#10;Brown Bread  220&#10;Eggs 12pc   580"></textarea>
+        <div class="row" style="margin-top:6px">
+          <button class="ghost" style="font-size:11px;padding:7px" onclick="copyGeminiPrompt()">📋 Copy Gemini Prompt</button>
+          <button class="soft" style="font-size:12px;padding:7px" onclick="parseReceiptText()">Parse Into List →</button>
+        </div>
+      </div>
+    </div>
+
+    <label>Location (connects to Route Graph)</label>
+    <div class="row">
+      <input id="location" placeholder="Home, Mall, Pharmacy..." maxlength="24" oninput="syncLocChips()">
+      <button class="ghost" onclick="snapGPS()" style="font-size:12px">📍 Snap GPS</button>
+    </div>
+    <div class="loc-chips" id="locChips"></div>
+    <div id="gpsStatus" style="font-size:11px;color:var(--muted);margin-top:4px"></div>
+
+    <div id="formMsg"></div>
+    <div style="text-align:right;margin-top:10px">
+      <button class="ghost" onclick="closeModal()">Cancel</button>
+      <button id="saveBtn" onclick="save()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SECONDARY FORM MODAL (USER / PASSWORD) ==================== -->
+<div id="m2" class="modal-bg" hidden onclick="if(event.target===this)this.hidden=true">
+  <div class="box" style="width:390px">
     <h2 id="f2title"></h2>
     <label id="fal"></label><input id="fa">
     <label id="fbl"></label><input id="fb" type="text">
-    <div id="f2msg" style="color:var(--bad);min-height:20px;margin-top:8px"></div>
-    <div style="text-align:right"><button class="ghost" onclick="$('m2').hidden=true">Cancel</button> <button onclick="submitForm()">Save</button></div>
+    <div id="f2msg"></div>
+    <div style="text-align:right;margin-top:10px">
+      <button class="ghost" onclick="$('m2').hidden=true">Cancel</button>
+      <button onclick="submitForm()">Save</button>
+    </div>
   </div>
 </div>
+
 <div id="toasts"></div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 let token = sessionStorage.getItem("token") || "";
-let me = null, rows = [], cats = [], editingId = null;
+let me = null, rows = [], cats = [], locs = [], editingId = null, entryMode = "single";
+let expandedIds = new Set(), snappedLat = "", snappedLng = "";
+let treasuryData = null, treasuryMode = "split", leafletMap = null, mapMarkers = null;
+let feedLimit = 10, compactMode = false, feedHidden = false;
+let monthlyBudget = parseInt(localStorage.getItem("tt_budget") || "80000", 10) || 80000;
+let recurringBills = JSON.parse(localStorage.getItem("tt_bills") || "null") || [
+  { name: "Internet bill", category: "Bills", amount: 4700 },
+  { name: "Gas bill", category: "Bills", amount: 3850 },
+  { name: "Electricity bill", category: "Bills", amount: 14200 },
+  { name: "Water bill", category: "Bills", amount: 2400 },
+  { name: "School fees", category: "Education", amount: 23500 }
+];
+let formKind = "";
 const $ = id => document.getElementById(id);
 
 async function api(url, method, params) {
-  const r = await fetch(url, { method, headers: { "X-Token": token }, body: params ? new URLSearchParams(params) : undefined });
+  const r = await fetch(url, {
+    method,
+    headers: { "X-Token": token },
+    body: params ? new URLSearchParams(params) : undefined
+  });
   const j = await r.json();
   if (r.status === 401 && url !== "/api/login") showLogin();
   return j;
 }
+
 function esc(s) {
-  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
-const sc = s => { s = s.trim(); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };
+const sc = s => { s = s.trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ""; };
 
-
-function toast(text, good) {
+function toast(text, good = true) {
   const t = document.createElement("div");
   t.className = "toast" + (good ? "" : " bad");
   t.textContent = text;
   $("toasts").appendChild(t);
-  setTimeout(() => t.remove(), 3200);
+  setTimeout(() => t.remove(), 3400);
 }
-function toggleTheme() {
-  const dark = document.documentElement.getAttribute("data-theme") !== "dark";
-  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-  localStorage.setItem("theme", dark ? "dark" : "light");
-}
-document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
 
-// ---------- screens ----------
+function todayDMY() {
+  const d = new Date();
+  return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear();
+}
+
+// ---------- Auth & navigation ----------
 function showLogin() {
   token = ""; me = null; sessionStorage.removeItem("token");
-  $("appView").hidden = true; $("loginView").hidden = false;
+  $("appView").hidden = true; $("bottomNav").hidden = true; $("loginView").hidden = false;
 }
+
 async function start() {
   if (!token) { showLogin(); return; }
   const j = await api("/api/me", "GET");
   if (!j.ok) { showLogin(); return; }
   me = j;
-  $("who").textContent = j.username; $("role").textContent = j.role;
   const staff = j.role !== "USER";
-  $("ownerWrap").hidden = !staff; $("newCatBtn").hidden = !staff; $("scope").hidden = !staff;
-  $("renCatBtn").hidden = !staff; $("addUserBtn").hidden = !staff; $("board").hidden = !staff;
-  $("loginView").hidden = true; $("appView").hidden = false;
-  await loadCategories();
-  await loadExpenses();
+  const isDev = j.role === "DEV";
+  $("who").textContent = j.username;
+  $("heroName").textContent = j.username;
+  $("role").textContent = j.role;
+  $("ownerWrap").hidden = !staff;
+  $("catAdminRow").hidden = !staff;
+  $("scope").hidden = !staff;
+  $("addUserBtn").hidden = !staff;
+  $("board").hidden = !staff;
+  document.querySelectorAll(".admin-only").forEach(el => el.hidden = !staff);
+  document.querySelectorAll(".dev-only").forEach(el => el.hidden = !isDev);
+
+  $("loginView").hidden = true;
+  $("appView").hidden = false;
+  $("bottomNav").hidden = false;
+
+  await Promise.all([loadCategories(), loadLocations(), loadExpenses()]);
+  if (isDev) {
+    await loadTreasury();
+    if (treasuryData && !treasuryData.configured) openTreasurySetup(true);
+  }
+  switchTab("home");
 }
+
 async function login() {
   const j = await api("/api/login", "POST", { username: $("u").value, password: $("p").value });
   if (!j.ok) { $("loginMsg").textContent = j.error; return; }
@@ -210,9 +740,18 @@ async function login() {
   token = j.token; sessionStorage.setItem("token", token);
   await start();
 }
+
 async function logout() { await api("/api/logout", "POST"); showLogin(); }
 
-// ---------- categories ----------
+async function switchTab(tab) {
+  for (const t of ["home", "treasury", "map", "tree"]) $("tab-" + t).hidden = (t !== tab);
+  document.querySelectorAll("[data-tab]").forEach(el => el.classList.toggle("on", el.getAttribute("data-tab") === tab));
+  if (tab === "treasury") await loadTreasury();
+  if (tab === "map") initOrRefreshMap();
+  if (tab === "tree") await loadTree();
+}
+
+// ---------- Categories & Locations ----------
 async function loadCategories() {
   const j = await api("/api/categories", "GET");
   if (!j.ok) return;
@@ -223,127 +762,493 @@ async function loadCategories() {
   $("catFilter").innerHTML = "<option value=''>All categories</option>" + opts;
   $("catFilter").value = keep;
 }
+
+async function loadLocations() {
+  const j = await api("/api/locations", "GET");
+  if (!j.ok) return;
+  locs = j.locations;
+  renderLocChips();
+}
+
+function renderLocChips() {
+  const cur = $("location").value.trim().toLowerCase();
+  $("locChips").innerHTML = locs.map(l =>
+    `<span class="loc-chip ${l.toLowerCase() === cur ? 'on' : ''}" onclick="$('location').value='${esc(l)}';syncLocChips()">${esc(l)}</span>`
+  ).join("");
+}
+function syncLocChips() { renderLocChips(); }
+
 async function newCategory() {
   const name = prompt("New category name:");
   if (!name) return;
   const j = await api("/api/categories/add", "POST", { name });
   if (!j.ok) { $("formMsg").textContent = j.error; return; }
-  toast("Category added", true);
+  toast("Category added");
   await loadCategories();
   $("category").value = sc(name);
 }
 
-// ---------- table + stats ----------
+async function renameCategory() {
+  const from = $("category").value;
+  if (!from) { $("formMsg").textContent = "Pick a category first"; return; }
+  const to = prompt("Rename '" + from + "' to:");
+  if (!to) return;
+  const j = await api("/api/categories/rename", "POST", { from, to });
+  if (!j.ok) { $("formMsg").textContent = j.error; return; }
+  toast("Category renamed to " + sc(to));
+  await loadCategories(); await loadExpenses();
+  $("category").value = sc(to);
+}
+
+// ---------- Expenses & Mall Trips ----------
 async function loadExpenses() {
   const j = await api("/api/expenses", "GET");
   if (!j.ok) return;
   rows = j.expenses;
   render();
 }
+
 function filtered() {
   const q = $("search").value.trim().toLowerCase(), cat = $("catFilter").value;
   const onlyMine = me && me.role !== "USER" && $("scope").value === "mine";
-  return rows.filter(e =>
-    (!onlyMine || e.owner === me.username) &&
-    (!cat || e.category === cat) &&
-    (!q || (e.description + " " + e.category + " " + e.owner).toLowerCase().includes(q)));
+  return rows.filter(e => {
+    if (onlyMine && e.owner !== me.username) return false;
+    if (cat && e.category !== cat) return false;
+    if (!q) return true;
+    const itemText = (e.items || []).map(i => i.name).join(" ");
+    return (e.description + " " + e.category + " " + e.owner + " " + (e.location || "") + " " + itemText).toLowerCase().includes(q);
+  });
 }
-function renderStats(list) {
-  const now = new Date(), byCat = {};
+
+function resetFeedLimit() { feedLimit = 10; }
+function showMoreFeed() { feedLimit += 15; render(); }
+function toggleCompact() {
+  compactMode = !compactMode;
+  $("compactBtn").textContent = compactMode ? "Detailed" : "Compact";
+  render();
+}
+function toggleFeedBody() {
+  feedHidden = !feedHidden;
+  $("feedBody").hidden = feedHidden;
+  $("hideFeedBtn").textContent = feedHidden ? "Show" : "Hide";
+}
+function setMonthlyBudget() {
+  const val = prompt("Set monthly family budget goal (PKR):", String(monthlyBudget));
+  if (!val) return;
+  const num = parseInt(val.replace(/[^\d]/g, ""), 10);
+  if (!num || num < 100) { toast("Enter a valid PKR budget", false); return; }
+  monthlyBudget = num;
+  localStorage.setItem("tt_budget", String(num));
+  render();
+  toast("Monthly budget updated!");
+}
+function dateToNum(dStr) {
+  const [d, m, y] = String(dStr || "0/0/0").split("/").map(Number);
+  return (y || 0) * 10000 + (m || 0) * 100 + (d || 0);
+}
+function copyGeminiPrompt() {
+  const promptText = "Read this receipt photo and return ONLY plain lines with the store name on line 1, then each item and its integer price in PKR separated by a space (no totals, tax, bullets, or extra words). Example:\nImtiaz Mall\nMilk 1L 450\nBrown Bread 220";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(promptText).then(() => toast("Gemini prompt copied! Paste with your receipt photo."));
+  } else {
+    $("receiptText").value = promptText;
+    toast("Prompt placed in box — copy & paste into Gemini.");
+  }
+}
+
+function renderStatsAndBars(list) {
+  const now = new Date(), curM = now.getMonth() + 1, curY = now.getFullYear();
+  const byCat = {}, byLoc = {}, byDay = {};
   let total = 0, month = 0;
   for (const e of list) {
     total += e.amount;
     const [d, m, y] = e.date.split("/").map(Number);
-    if (m === now.getMonth() + 1 && y === now.getFullYear()) month += e.amount;
+    if (m === curM && y === curY) {
+      month += e.amount;
+      byDay[d] = (byDay[d] || 0) + e.amount;
+    }
     byCat[e.category] = (byCat[e.category] || 0) + e.amount;
+    const lk = e.location || "Home";
+    byLoc[lk] = (byLoc[lk] || 0) + e.amount;
   }
-  let top = "-", best = 0;
-  for (const c in byCat) if (byCat[c] > best) { best = byCat[c]; top = c; }
+  const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
   $("sTotal").textContent = total.toLocaleString() + " PKR";
   $("sMonth").textContent = month.toLocaleString() + " PKR";
-  $("sTop").textContent = top;
+  $("sTop").textContent = sorted[0] ? sorted[0][0] : "-";
   $("sCount").textContent = list.length;
+
+  // Budget gauge
+  const pct = Math.min(100, Math.round((month / Math.max(1, monthlyBudget)) * 100));
+  $("budgetHeadline").textContent = `${month.toLocaleString()} / ${monthlyBudget.toLocaleString()} PKR`;
+  const fill = $("budgetFill");
+  fill.style.width = pct + "%";
+  fill.className = "budget-fill" + (month > monthlyBudget ? " over" : (pct >= 75 ? " warn" : ""));
+  const left = monthlyBudget - month;
+  $("budgetSub").textContent = left >= 0
+    ? `${pct}% used this month · ${left.toLocaleString()} PKR remaining`
+    : `Over target by ${Math.abs(left).toLocaleString()} PKR (${Math.round((month / monthlyBudget) * 100)}%)`;
+
+  // Location hotspots
+  const topLocs = Object.entries(byLoc).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $("hotspotList").innerHTML = topLocs.map(([loc, amt], idx) =>
+    `<div class="hs-row"><span>${idx === 0 ? "🔥" : "📍"} <b>${esc(loc)}</b></span><span class="mono" style="color:var(--brand)">${amt.toLocaleString()} PKR</span></div>`
+  ).join("") || "<div style='color:var(--muted);font-size:13px'>No locations logged yet.</div>";
+
+  // Category breakdown bars
+  const maxVal = sorted[0] ? sorted[0][1] : 1;
+  $("catBars").innerHTML = sorted.slice(0, 6).map(([c, v]) => `
+    <div class="bar-row">
+      <div style="color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4, Math.round(v / maxVal * 100))}%"></div></div>
+      <div class="mono" style="text-align:right;color:var(--text)">${v.toLocaleString()}</div>
+    </div>
+  `).join("") || "<div style='color:var(--muted);font-size:13px'>No data yet.</div>";
+
+  // Current month daily heatmap
+  const daysInMonth = new Date(curY, curM, 0).getDate();
+  const maxDay = Math.max(1, ...Object.values(byDay));
+  $("hmMonth").textContent = now.toLocaleString("en-US", { month: "short" }).toUpperCase() + " " + curY;
+  let hm = "";
+  for (let d = 1; d <= daysInMonth; d++) {
+    const val = byDay[d] || 0;
+    const ratio = val / maxDay;
+    const cls = val === 0 ? "" : (ratio > 0.66 ? "l3" : (ratio > 0.33 ? "l2" : "l1"));
+    hm += `<div class="hm-cell ${cls}" title="Day ${d}: ${val.toLocaleString()} PKR">${d}</div>`;
+  }
+  $("heatmap").innerHTML = hm;
 }
+
+function toggleExpand(id) {
+  if (expandedIds.has(id)) expandedIds.delete(id);
+  else expandedIds.add(id);
+  render();
+}
+
 function render() {
   const list = filtered();
+  const sortMode = $("sortBy") ? $("sortBy").value : "newest";
+  const sortedList = list.slice().sort((a, b) => {
+    if (sortMode === "highest") return b.amount - a.amount;
+    if (sortMode === "lowest") return a.amount - b.amount;
+    if (sortMode === "category") return a.category.localeCompare(b.category) || (b.id - a.id);
+    return dateToNum(b.date) - dateToNum(a.date) || (b.id - a.id);
+  });
+
+  $("feedCountBadge").textContent = sortedList.length;
+  const visible = sortedList.slice(0, feedLimit);
   let html = "";
-  for (const e of list) {
-    html += "<tr><td>" + e.id + "</td><td>" + esc(e.date) + "</td><td><span class='chip'>" + esc(e.category)
-      + "</span></td><td>" + esc(e.description) + "</td><td class='num'>" + e.amount.toLocaleString() + "</td><td>" + esc(e.owner)
-      + "</td><td class='num'><button class='link' onclick='openModal(" + e.id + ")'>Edit</button>"
-      + "<button class='danger' onclick='del(" + e.id + ")'>Delete</button></td></tr>";
+  for (const e of visible) {
+    const isTrip = Array.isArray(e.items) && e.items.length > 0;
+    const open = isTrip && expandedIds.has(e.id);
+    const itemsHtml = open ? `<div class="trip-items">${e.items.map(it =>
+      `<div class="trip-line"><span>${esc(it.name)}</span><span class="mono">${Number(it.price).toLocaleString()} PKR</span></div>`
+    ).join("")}</div>` : "";
+
+    html += `<div class="exp-card ${isTrip ? 'is-trip' : ''} ${compactMode ? 'compact' : ''}" ${isTrip ? `onclick="toggleExpand(${e.id})"` : ''}>
+      <div class="exp-main">
+        <div class="exp-left">
+          <div class="exp-title">
+            ${isTrip ? '🛒' : '•'} ${esc(e.description)}
+            <span class="chip">${esc(e.category)}</span>
+            ${isTrip ? `<span class="badge">${e.items.length} items ${open ? '▲' : '▼'}</span>` : ''}
+          </div>
+          ${compactMode ? "" : `<div class="exp-meta">
+            <span>${esc(e.date)}</span>
+            <span>·</span>
+            <span>${esc(e.owner)}</span>
+            ${e.location ? `<span class="loc-pill">📍 ${esc(e.location)}</span>` : ''}
+          </div>`}
+        </div>
+        <div class="exp-right" onclick="event.stopPropagation()">
+          <div class="exp-amt">${Number(e.amount).toLocaleString()} <span style="font-size:11px;color:var(--muted)">PKR</span></div>
+          ${compactMode ? "" : `<div class="exp-acts">
+            <button class="link" onclick="openModal(${e.id})">Edit</button>
+            <button class="danger" onclick="del(${e.id})">Del</button>
+          </div>`}
+        </div>
+      </div>
+      ${itemsHtml}
+    </div>`;
   }
-  $("rows").innerHTML = html;
-  $("empty").hidden = list.length > 0;
-  renderStats(list); renderBoard();
+  $("feed").innerHTML = html;
+  const remaining = sortedList.length - visible.length;
+  $("showMoreBtn").hidden = remaining <= 0;
+  $("showMoreBtn").textContent = `Show ${Math.min(15, remaining)} more (${remaining} remaining)`;
+  $("empty").hidden = sortedList.length > 0;
+  renderStatsAndBars(list);
+  renderRecurringBills();
+  renderBoard();
 }
 
-// ---------- modal: add / edit ----------
-function openModal(id) {
-  editingId = (id === undefined) ? null : id;
-  $("formMsg").textContent = "";
-  if (editingId === null) {
-    for (const f of ["owner", "date", "description", "amount"]) $(f).value = "";
-    $("category").value = "";
-    $("ownerWrap").hidden = me.role === "USER";
-    $("formTitle").textContent = "Add expense"; $("saveBtn").textContent = "Add";
-  } else {
-    const e = rows.find(x => x.id === id);
-    $("date").value = e.date; $("category").value = e.category;
-    $("description").value = e.description; $("amount").value = e.amount;
-    $("ownerWrap").hidden = true;
-    $("formTitle").textContent = "Edit expense #" + id; $("saveBtn").textContent = "Save changes";
-  }
-  $("modal").hidden = false;
-}
-function closeModal() { $("modal").hidden = true; }
-async function save() {
-  const f = { date: $("date").value, category: $("category").value,
-              description: $("description").value, amount: $("amount").value };
-  let j;
-  if (editingId === null) { f.owner = $("owner").value; j = await api("/api/expenses/add", "POST", f); }
-  else { f.id = editingId; j = await api("/api/expenses/edit", "POST", f); }
-  if (!j.ok) { $("formMsg").textContent = j.error; return; }
-  toast(editingId === null ? "Expense added" : "Expense updated", true);
-  closeModal();
-  await loadExpenses();
+// ---------- RECURRING BILLS WIDGET ----------
+function renderRecurringBills() {
+  const now = new Date(), curM = now.getMonth() + 1, curY = now.getFullYear();
+  let paidCount = 0;
+  const html = recurringBills.map((b, idx) => {
+    const key = b.name.toLowerCase().split(" ")[0];
+    const match = rows.find(e => {
+      const [, m, y] = e.date.split("/").map(Number);
+      return m === curM && y === curY && e.description.toLowerCase().includes(key);
+    });
+    if (match) paidCount++;
+    return `<div class="hs-row">
+      <span>${match ? "✅" : "⏳"} <b>${esc(b.name)}</b> <span style="color:var(--muted);font-size:11px">(${esc(b.category)})</span></span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <span class="mono" style="color:${match ? 'var(--brand)' : 'var(--warn)'}">${match ? 'PAID' : 'DUE ~' + Number(b.amount).toLocaleString()}</span>
+        ${match ? "" : `<button class="soft" style="font-size:11px;padding:3px 8px" onclick="quickPayBill(${idx})">Pay</button>`}
+      </span>
+    </div>`;
+  }).join("");
+  $("recurringBillsList").innerHTML = html;
+  $("billsSummary").textContent = `${paidCount}/${recurringBills.length} PAID`;
 }
 
-// ---------- leaderboard (admins) ----------
+function quickPayBill(idx) {
+  const b = recurringBills[idx];
+  openModal(null, "single");
+  $("description").value = b.name;
+  $("category").value = b.category;
+  $("amount").value = b.amount;
+  $("location").value = "Home";
+  syncLocChips();
+}
+
+function addRecurringBill() {
+  const name = prompt("Bill name (e.g. Gym membership):");
+  if (!name) return;
+  const amt = parseInt(prompt("Expected amount (PKR):", "2000") || "0", 10);
+  if (!amt || amt < 1) return;
+  recurringBills.push({ name: name.trim(), category: "Bills", amount: amt });
+  localStorage.setItem("tt_bills", JSON.stringify(recurringBills));
+  renderRecurringBills();
+  toast("Recurring bill added!");
+}
+
+// ---------- FREE LEAFLET + OPENSTREETMAP MAP ----------
+function initOrRefreshMap() {
+  const statusEl = $("mapStatus");
+  if (typeof L === "undefined") {
+    statusEl.innerHTML = "<b>Offline mode:</b> Leaflet map tiles need internet once to load OpenStreetMap. Your snapped GPS coordinates are still saved in TrustTree!";
+    return;
+  }
+  if (!leafletMap) {
+    leafletMap = L.map("leafletMap").setView([24.8607, 67.0011], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19
+    }).addTo(leafletMap);
+    mapMarkers = L.layerGroup().addTo(leafletMap);
+    leafletMap.on("click", ev => {
+      openModal(null, "single");
+      snappedLat = ev.latlng.lat.toFixed(5);
+      snappedLng = ev.latlng.lng.toFixed(5);
+      $("gpsStatus").textContent = `Picked from map: ${snappedLat}, ${snappedLng}`;
+    });
+  }
+  setTimeout(() => leafletMap.invalidateSize(), 100);
+  mapMarkers.clearLayers();
+  let pinCount = 0;
+  rows.forEach(e => {
+    if (e.lat && e.lng && (Math.abs(e.lat) > 0.001 || Math.abs(e.lng) > 0.001)) {
+      pinCount++;
+      L.marker([e.lat, e.lng]).addTo(mapMarkers)
+        .bindPopup(`<b>${esc(e.description)}</b><br>${Number(e.amount).toLocaleString()} PKR · ${esc(e.owner)}`);
+    }
+  });
+  statusEl.innerHTML = pinCount > 0
+    ? `Showing <b>${pinCount}</b> GPS-pinned expense(s). Tap anywhere on the map to log a new expense at that exact spot!`
+    : `No GPS-pinned expenses yet! Tap anywhere on the map (or press <b>📍 Snap GPS</b> when adding an expense) to drop your first pin.`;
+}
+
+function centerMapOnGPS() {
+  if (!navigator.geolocation || !leafletMap) { toast("Enable GPS & internet to center map", false); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    leafletMap.setView([pos.coords.latitude, pos.coords.longitude], 15);
+  }, () => toast("Could not access GPS location", false));
+}
+
 function renderBoard() {
   if (!me || me.role === "USER") return;
   const now = new Date(), month = $("boardScope").value === "month", tot = {};
   for (const e of rows) {
-    const [d, m, y] = e.date.split("/").map(Number);
+    const [, m, y] = e.date.split("/").map(Number);
     if (month && (m !== now.getMonth() + 1 || y !== now.getFullYear())) continue;
     tot[e.owner] = (tot[e.owner] || 0) + e.amount;
   }
   const arr = Object.entries(tot).sort((a, b) => b[1] - a[1]);
-  const card = (icon, label, p) => "<div class='stat'><div class='lbl'>" + icon + " " + label + "</div><div class='val'>"
-    + (p ? esc(p[0]) : "-") + "</div><div class='lbl'>" + (p ? p[1].toLocaleString() + " PKR" : "not enough data") + "</div></div>";
-  $("boardCards").innerHTML = card("🥇", "Highest spender", arr[0]) + card("🥈", "2nd highest", arr[1])
-    + card("🌱", "Lowest spender", arr.length > 2 ? arr[arr.length - 1] : null);
+  const card = (icon, label, p) => `<div class="stat"><div class="lbl">${icon} ${label}</div><div class="val">${p ? esc(p[0]) : '-'}</div><div class="lbl mono">${p ? p[1].toLocaleString() + ' PKR' : 'no data'}</div></div>`;
+  $("boardCards").innerHTML = card("🥇", "Highest", arr[0]) + card("🥈", "2nd", arr[1]) + card("🌱", "Lowest", arr.length > 2 ? arr[arr.length - 1] : null);
 }
 
-// ---------- rename category / add user / change password ----------
-async function renameCategory() {
-  const from = $("category").value;
-  if (!from) { $("formMsg").textContent = "Pick the category to rename first"; return; }
-  const to = prompt("Rename '" + from + "' to:");
-  if (!to) return;
-  const j = await api("/api/categories/rename", "POST", { from, to });
-  if (!j.ok) { $("formMsg").textContent = j.error; return; }
-  toast("Renamed to " + sc(to), true);
-  await loadCategories(); await loadExpenses();
-  $("category").value = sc(to);
+// ---------- Modal & Mall Trip builder ----------
+function setEntryMode(mode) {
+  entryMode = mode === "trip" ? "trip" : "single";
+  $("mSingle").classList.toggle("on", entryMode === "single");
+  $("mTrip").classList.toggle("on", entryMode === "trip");
+  $("singleAmountWrap").hidden = (entryMode === "trip");
+  $("tripItemsWrap").hidden = (entryMode !== "trip");
+  $("descLabel").textContent = entryMode === "trip" ? "Trip / Store Name (max 30)" : "Description (max 30)";
+  if (entryMode === "trip" && $("itemRows").children.length === 0) addItemRow("", "");
+  calcTripTotal();
 }
-let formKind = "";
+
+function addItemRow(name, price) {
+  const row = document.createElement("div");
+  row.className = "item-row";
+  row.innerHTML = `<input class="it-name" placeholder="Item (e.g. Milk)" value="${esc(name)}">
+    <input class="it-price" type="number" min="1" placeholder="PKR" value="${esc(price)}" oninput="calcTripTotal()">
+    <button class="danger" onclick="this.parentElement.remove();calcTripTotal()">✕</button>`;
+  $("itemRows").appendChild(row);
+  calcTripTotal();
+}
+
+function calcTripTotal() {
+  let sum = 0;
+  document.querySelectorAll(".it-price").forEach(inp => { sum += Math.max(0, parseInt(inp.value || "0", 10) || 0); });
+  $("tripTotalVal").textContent = sum.toLocaleString() + " PKR";
+}
+
+function collectItems() {
+  const list = [];
+  document.querySelectorAll("#itemRows .item-row").forEach(row => {
+    const name = row.querySelector(".it-name").value.trim().replace(/[|:]/g, " ");
+    const price = parseInt(row.querySelector(".it-price").value || "0", 10);
+    if (name && price > 0) list.push(name + ":" + price);
+  });
+  return list.join("|");
+}
+
+function openModal(id, presetMode) {
+  editingId = (id === undefined || id === null) ? null : id;
+  $("formMsg").textContent = ""; $("gpsStatus").textContent = "";
+  snappedLat = ""; snappedLng = "";
+  $("itemRows").innerHTML = "";
+  $("receiptPreview").hidden = true;
+  $("receiptText").value = "";
+
+  if (editingId === null) {
+    $("owner").value = "";
+    $("date").value = todayDMY();
+    $("category").value = presetMode === "trip" || presetMode === "scan" ? "Grocery" : "";
+    $("description").value = "";
+    $("amount").value = "";
+    $("location").value = presetMode === "trip" || presetMode === "scan" ? "Mall" : "Home";
+    $("ownerWrap").hidden = me.role === "USER";
+    $("formTitle").textContent = presetMode === "scan" ? "Scan Receipt → Mall Trip" : "Add Expense / Trip";
+    $("saveBtn").textContent = "Save to Vault";
+    setEntryMode(presetMode === "trip" || presetMode === "scan" ? "trip" : "single");
+    if (presetMode === "scan") $("receiptText").focus();
+  } else {
+    const e = rows.find(x => x.id === id);
+    $("date").value = e.date; $("category").value = e.category;
+    $("description").value = e.description; $("amount").value = e.amount;
+    $("location").value = e.location || "Home";
+    $("ownerWrap").hidden = true;
+    $("formTitle").textContent = "Edit #" + id;
+    $("saveBtn").textContent = "Update";
+    if (e.items && e.items.length > 0) {
+      e.items.forEach(it => addItemRow(it.name, it.price));
+      setEntryMode("trip");
+    } else {
+      setEntryMode("single");
+    }
+  }
+  syncLocChips();
+  $("modal").hidden = false;
+}
+function closeModal() { $("modal").hidden = true; }
+
+function snapGPS() {
+  if (!navigator.geolocation) { $("gpsStatus").textContent = "GPS not supported on this browser."; return; }
+  $("gpsStatus").textContent = "Reading GPS coordinates...";
+  navigator.geolocation.getCurrentPosition(pos => {
+    snappedLat = pos.coords.latitude.toFixed(5);
+    snappedLng = pos.coords.longitude.toFixed(5);
+    $("gpsStatus").textContent = `Snapped GPS: ${snappedLat}, ${snappedLng}`;
+  }, () => {
+    $("gpsStatus").textContent = "GPS blocked or unavailable — pick a chip above.";
+  });
+}
+
+function previewReceipt(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const img = $("receiptPreview");
+  img.src = URL.createObjectURL(file);
+  img.hidden = false;
+  toast("Receipt attached! Paste text below or click Try Sample Receipt.");
+}
+
+function loadDemoReceipt() {
+  $("receiptText").value = "Imtiaz Mall\nMilk 1L 450\nBrown Bread 220\nDesi Eggs 12pc 580\nChicken 1kg 780\nOlive Oil 1650";
+  parseReceiptText();
+}
+
+function parseReceiptText() {
+  const lines = $("receiptText").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (!lines.length) { $("formMsg").textContent = "Paste receipt lines first."; return; }
+  let added = 0;
+  $("itemRows").innerHTML = "";
+  lines.forEach((line, idx) => {
+    const m = line.match(/^(.+?)\s+(?:PKR|Rs\.?)?\s*(\d{2,6})$/i);
+    if (m) {
+      addItemRow(m[1].replace(/[-–]+$/, "").trim(), m[2]);
+      added++;
+    } else if (idx === 0 && !$("description").value.trim()) {
+      $("description").value = line.slice(0, 30);
+    }
+  });
+  if (!added) { $("formMsg").textContent = "Could not detect 'Item Price' lines."; return; }
+  $("formMsg").textContent = "";
+  toast(`Parsed ${added} items from receipt!`);
+}
+
+async function save() {
+  const f = {
+    date: $("date").value,
+    category: $("category").value,
+    description: $("description").value,
+    location: $("location").value,
+    amount: $("amount").value,
+    items: entryMode === "trip" ? collectItems() : "",
+    lat: snappedLat,
+    lng: snappedLng
+  };
+  if (entryMode === "trip" && !f.items) {
+    $("formMsg").textContent = "Add at least one item with a name and price.";
+    return;
+  }
+  let j;
+  if (editingId === null) { f.owner = $("owner").value; j = await api("/api/expenses/add", "POST", f); }
+  else { f.id = editingId; j = await api("/api/expenses/edit", "POST", f); }
+  if (!j.ok) { $("formMsg").textContent = j.error; return; }
+  toast(editingId === null ? "Saved to Vault!" : "Updated!");
+  closeModal();
+  await Promise.all([loadLocations(), loadExpenses()]);
+  if (me && me.role === "DEV") await loadTreasury();
+}
+
+// ---------- Delete / Undo / User / Password ----------
+async function del(id) {
+  if (!confirm("Delete expense #" + id + "?")) return;
+  const j = await api("/api/expenses/delete", "POST", { id });
+  if (!j.ok) { toast(j.error, false); return; }
+  toast("Deleted #" + id + " (click Undo to restore)");
+  await loadExpenses();
+}
+async function undo() {
+  const j = await api("/api/expenses/undo", "POST");
+  if (!j.ok) { toast(j.error, false); return; }
+  toast("Restored #" + j.expense.id);
+  await loadExpenses();
+}
+
 function openForm(kind) {
   formKind = kind; const u = kind === "user";
   $("f2msg").textContent = ""; $("fa").value = ""; $("fb").value = "";
-  $("f2title").textContent = u ? "Add user" : "Change password";
-  $("fal").textContent = u ? "Username (cannot be changed later)" : "Current password";
-  $("fbl").textContent = u ? "Temporary password (they can change it)" : "New password";
+  $("f2title").textContent = u ? "Add Family User" : "Change Password";
+  $("fal").textContent = u ? "Username (letters/digits/_)" : "Current Password";
+  $("fbl").textContent = u ? "Temporary Password (min 4 chars)" : "New Password (min 4 chars)";
   $("fa").type = u ? "text" : "password"; $("fb").type = u ? "text" : "password";
   $("m2").hidden = false;
 }
@@ -352,24 +1257,109 @@ async function submitForm() {
   const j = u ? await api("/api/users/add", "POST", { username: $("fa").value, password: $("fb").value })
               : await api("/api/password", "POST", { old: $("fa").value, new: $("fb").value });
   if (!j.ok) { $("f2msg").textContent = j.error; return; }
-  toast(u ? "User added" : "Password changed", true);
+  toast(u ? "User created!" : "Password updated!");
   if (u && !$("modal").hidden) $("owner").value = $("fa").value.trim().toLowerCase();
   $("m2").hidden = true;
 }
 
-// ---------- delete / undo ----------
-async function del(id) {
-  if (!confirm("Delete expense #" + id + "?")) return;
-  const j = await api("/api/expenses/delete", "POST", { id });
-  if (!j.ok) { toast(j.error, false); return; }
-  toast("Deleted #" + id + " (you can undo)", true);
-  await loadExpenses();
+// ---------- TREASURY & ZAKAT VAULT (DEV ONLY) ----------
+function setTreasuryMode(m) {
+  treasuryMode = m === "whole" ? "whole" : "split";
+  $("tmSplit").classList.toggle("on", treasuryMode === "split");
+  $("tmWhole").classList.toggle("on", treasuryMode === "whole");
+  $("tmSplitWrap").hidden = (treasuryMode !== "split");
+  $("tmWholeWrap").hidden = (treasuryMode !== "whole");
 }
-async function undo() {
-  const j = await api("/api/expenses/undo", "POST");
+
+function updateNonZakatPreview() {
+  const w = Math.max(0, parseInt($("inWholeSplit").value || "0", 10) || 0);
+  const z = Math.max(0, parseInt($("inZakat").value || "0", 10) || 0);
+  $("nonZakatAuto").textContent = Math.max(0, w - z).toLocaleString() + " PKR";
+}
+
+function openTreasurySetup(firstTime = false) {
+  $("trModalTitle").textContent = firstTime ? "Welcome! Set Up Your Vault" : "Edit Vault & Treasury";
+  $("trMsg").textContent = "";
+  if (treasuryData && treasuryData.configured) {
+    setTreasuryMode(treasuryData.mode);
+    $("inWholeSplit").value = treasuryData.wholeSavings;
+    $("inActive").value = treasuryData.activeInUse;
+    $("inZakat").value = treasuryData.zakatObliged;
+    $("inWhole").value = treasuryData.wholeSavings;
+    $("inAllZakat").checked = treasuryData.zakatObliged > 0;
+    $("inIncome").value = treasuryData.monthlyIncome;
+    updateNonZakatPreview();
+  } else {
+    setTreasuryMode("split");
+    updateNonZakatPreview();
+  }
+  $("treasuryModal").hidden = false;
+}
+
+async function saveTreasury() {
+  const wholeVal = treasuryMode === "whole" ? ($("inWhole").value || "0") : ($("inWholeSplit").value || "0");
+  const payload = {
+    mode: treasuryMode,
+    monthlyIncome: $("inIncome").value || "0",
+    wholeSavings: wholeVal,
+    activeInUse: $("inActive").value || "0",
+    zakatObliged: $("inZakat").value || "0",
+    allZakat: $("inAllZakat").checked ? "true" : "false"
+  };
+  const j = await api("/api/treasury", "POST", payload);
+  if (!j.ok) { $("trMsg").textContent = j.error; return; }
+  $("treasuryModal").hidden = true;
+  toast("Vault Treasury saved to disk!");
+  await loadTreasury();
+}
+
+async function loadTreasury() {
+  if (!me || me.role !== "DEV") return;
+  const j = await api("/api/treasury", "GET");
+  if (!j.ok) return;
+  treasuryData = j;
+  const fmt = v => Number(v || 0).toLocaleString() + " PKR";
+
+  $("tsWhole").textContent = fmt(j.liveWhole);
+  $("tsNet").textContent = (j.monthlyNet >= 0 ? "+" : "") + fmt(j.monthlyNet);
+  $("tsNet").style.color = j.monthlyNet >= 0 ? "var(--brand)" : "var(--bad)";
+  $("tsActive").textContent = fmt(j.liveActive);
+  $("tsZakat").textContent = fmt(j.zakatRemaining);
+
+  $("trWholeBase").textContent = fmt(j.wholeSavings);
+  $("trWholeLive").textContent = fmt(j.liveWhole);
+  $("trIncome").textContent = fmt(j.monthlyIncome);
+  $("trMonthSpend").textContent = fmt(j.monthSpent);
+  $("trModeBadge").textContent = j.mode.toUpperCase();
+
+  $("trBuckets").innerHTML = `
+    <div class="hs-row"><span>💵 Active / In-Use</span><span class="mono">${fmt(j.activeInUse)}</span></div>
+    <div class="hs-row"><span>🌙 Zakat-Obliged Reserve</span><span class="mono" style="color:var(--brand)">${fmt(j.zakatObliged)}</span></div>
+    <div class="hs-row"><span>🔒 Non-Zakat Reserve</span><span class="mono">${fmt(j.nonZakatReserve)}</span></div>
+    <div class="hs-row"><span>📈 Live Active After Month Spend</span><span class="mono" style="color:${j.liveActive >= 0 ? 'var(--brand)' : 'var(--bad)'}">${fmt(j.liveActive)}</span></div>
+  `;
+
+  $("trZakatRows").innerHTML = `
+    <div class="hs-row"><span>Annual Zakat Due (2.5%)</span><span class="mono">${fmt(j.zakatDue)}</span></div>
+    <div class="hs-row"><span>Already Paid (Zakat Category)</span><span class="mono" style="color:var(--brand)">${fmt(j.zakatPaid)}</span></div>
+    <div class="hs-row"><span>Remaining Zakat Due</span><span class="mono" style="color:${j.zakatRemaining > 0 ? 'var(--warn)' : 'var(--brand)'}">${fmt(j.zakatRemaining)}</span></div>
+  `;
+}
+
+// ---------- ADMIN TREE ----------
+async function loadTree() {
+  const j = await api("/api/tree", "GET");
   if (!j.ok) { toast(j.error, false); return; }
-  toast("Restored expense #" + j.expense.id, true);
-  await loadExpenses();
+  const renderNode = (node, root) => {
+    if (!node) return "";
+    const kids = (node.children || []).map(c => renderNode(c, false)).join("");
+    return `<div class="tree-node ${root ? 'tree-root' : ''}">
+      <div class="tree-card">${esc(node.username)} <span class="badge">${esc(node.role)}</span></div>
+      ${kids}
+    </div>`;
+  };
+  $("treeContainer").innerHTML = renderNode(j.tree, true);
+  $("treeUsers").innerHTML = (j.users || []).map(u => `<span class="order-pill">${esc(u.username)} (by ${esc(u.appointedBy)})</span>`).join("") || "<span style='color:var(--muted)'>No standard users yet.</span>";
 }
 
 start();

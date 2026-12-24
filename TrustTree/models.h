@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <vector>
 
 enum class Role { USER, ADMIN, DEV };
 inline std::string roleName(Role r) {
@@ -30,13 +31,23 @@ public:
 	}
 };
 
+// One line item inside a Mall Shopping Trip (e.g., "Milk" = 450 PKR)
+struct ExpenseItem {
+    std::string name;
+    int price = 0;
+};
+
 struct Expense {
     int id = 0;
     Date date;          // like "03/02/2026"
     std::string category;
     std::string description;
-    int amount = 0;            // PKR
+    int amount = 0;            // PKR (auto-summed if 'items' is non-empty)
     std::string owner;         // a username
+    std::string location;      // graph node name (e.g., "Home", "Mall", "Pharmacy")
+    double lat = 0.0;          // optional GPS latitude snapped from phone
+    double lng = 0.0;          // optional GPS longitude snapped from phone
+    std::vector<ExpenseItem> items; // empty for simple 1-line expense; populated for Mall Trips
 };
 
 struct Person {

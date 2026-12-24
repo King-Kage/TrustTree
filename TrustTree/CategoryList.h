@@ -22,6 +22,19 @@ public:
         return true;
     }
 
+    bool rename(const std::string& fromName, const std::string& toName) {
+        std::string fromClean = toSentenceCase(fromName);
+        std::string toClean = toSentenceCase(toName);
+        if (fromClean.empty() || toClean.empty() || has(toClean)) return false;
+        for (size_t i = 0; i < names.size(); i++) {
+            if (names[i] == fromClean) {
+                names[i] = toClean;
+                return true;
+            }
+        }
+        return false;
+    }
+
     int count() const { return (int)names.size(); }
     const std::string& at(int i) const { return names[i]; }
 };

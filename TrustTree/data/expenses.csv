@@ -1,31 +1,68 @@
 id,date,category,description,amount,owner
-1,01/02/2026,Medical,Homeopathic clinic medicines,4200,dad
-2,01/02/2026,Zakat,Cash to muazzin,5000,dad
-3,01/02/2026,Maintenance,Kitchen sink tap parts,1600,dad
-4,01/02/2026,medical,Abbu medicines,15340,dad
-5,01/02/2026,Grocery,Fruits,4000,maria
-6,03/02/2026,Grocery,Desi eggs,2900,maria
-7,03/02/2026,Grocery,Flour and grains,4140,maria
-8,03/02/2026,Maintenance,Electrician work,1500,dad
-9,04/02/2026,Gift,Fruits for hospital visit,1200,musab
-10,04/02/2026,Grocery,Milk and fruits,4150,maria
-11,05/02/2026,Grocery,Fish and prawns,8000,maria
-12,05/02/2026,Bills,Internet bill,4691,dad
-13,05/02/2026,Bills,Gas bill,1130,dad
-14,05/02/2026,Car,Rickshaw for college,800,musab
-15,06/02/2026,Luxury,Burritos,1770,musab
-16,06/02/2026,Car,Car cleaning,300,musab
-17,07/02/2026,Education,Semester fees,200560,muaz
-18,07/02/2026,Luxury,Breakfast,940,muaz
-19,07/02/2026,GROCERY,Pharmacy grocery,22070,maria
-20,08/02/2026,Medical,Emergency visit and injection,11993,muaz
-21,09/02/2026,Education,College fees,52000,musab
-22,10/02/2026,Zakat,Zakat to teacher,50000,dad
-23,11/02/2026,Bills,Phone cards,1300,dad
-24,12/02/2026,Maintenance,Water pump repair,3500,dad
-25,14/02/2026,Medical,Consultation,2250,maria
-26,16/02/2026,Bills,Water bill,2384,dad
-27,16/02/2026,Grocery,Chicken,8250,maria
-28,19/02/2026,Grocery,Fruits and meat,15500,maria
-29,21/02/2026,Miscellaneous,Glasses,10000,moiz
-30,22/02/2026,Education,School fees,47000,zara
+1,1/2/2026,Medical,Homeopathic clinic medicines,4200,john
+2,1/2/2026,Zakat,Cash to local charity,5000,john
+3,1/2/2026,Maintenance,Kitchen sink tap parts,1600,john
+4,1/2/2026,Medical,Senior health medicines,15340,john
+5,1/2/2026,Grocery,Fruits,4000,erica
+6,3/2/2026,Grocery,Free range eggs,2900,erica
+7,3/2/2026,Grocery,Flour and grains,4140,erica
+8,3/2/2026,Maintenance,Electrician work,1500,john
+9,4/2/2026,Gift,Fruits for hospital visit,1200,lucas
+10,4/2/2026,Grocery,Milk and fruits,4150,erica
+11,5/2/2026,Grocery,Fish and prawns,8000,erica
+12,5/2/2026,Bills,Internet bill,4691,john
+13,5/2/2026,Bills,Gas bill,1130,john
+14,5/2/2026,Car,Ride for college,800,lucas
+15,6/2/2026,Luxury,Burritos,1770,lucas
+16,6/2/2026,Car,Car cleaning,300,lucas
+17,7/2/2026,Education,Semester fees,100280,frank
+18,7/2/2026,Luxury,Breakfast,940,frank
+19,7/2/2026,Grocery,Pharmacy grocery,22070,erica
+20,8/2/2026,Medical,Emergency visit and injection,11993,frank
+21,9/2/2026,Education,College fees,26000,lucas
+22,10/2/2026,Zakat,Zakat donation,50000,john
+23,11/2/2026,Bills,Phone cards,1300,john
+24,12/2/2026,Maintenance,Water pump repair,3500,john
+25,14/2/2026,Medical,Consultation,2250,erica
+26,16/2/2026,Bills,Water bill,2384,john
+27,16/2/2026,Grocery,Chicken,8250,erica
+28,19/2/2026,Grocery,Fruits and meat,15500,erica
+29,21/2/2026,Miscellaneous,Glasses,10000,ryan
+30,22/2/2026,Education,School fees,23500,maya
+31,24/2/2026,Grocery,Vegetables and herbs,1850,erica
+32,26/2/2026,Car,Petrol refill,4500,john
+33,27/2/2026,Luxury,Coffee and snacks,950,lucas
+34,2/3/2026,Grocery,Cooking oil and sugar,5400,erica
+35,3/3/2026,Bills,Electricity bill,14200,john
+36,5/3/2026,Medical,BP and vitamin tablets,2650,john
+37,6/3/2026,Car,Bike petrol topup,1100,ryan
+38,8/3/2026,Grocery,Bakery bread and rusk,720,erica
+39,10/3/2026,Maintenance,AC filter servicing,3200,john
+40,12/3/2026,Luxury,Coffee with friends,1350,frank
+41,14/3/2026,Grocery,Mutton and spices,7600,erica
+42,16/3/2026,Gift,Gift box for neighbors,3400,david
+43,18/3/2026,Education,Lab manual and copies,1450,lucas
+44,20/3/2026,Car,Tire puncture repair,400,john
+45,22/3/2026,Miscellaneous,Phone charger cable,1250,ryan
+46,25/3/2026,Grocery,Rice 10kg sack,3800,erica
+47,28/3/2026,Medical,Dental scaling checkup,4500,maya
+48,1/4/2026,Bills,Internet bill renewal,4700,john
+49,4/4/2026,Grocery,Milk and yogurt week,2100,erica
+50,6/4/2026,Luxury,Shawarma dinner,2200,lucas
+51,9/4/2026,Car,Petrol refill,5000,david
+52,12/4/2026,Maintenance,LED bulbs pack,1350,john
+53,15/4/2026,Grocery,Fruits and dates,3600,erica
+54,18/4/2026,Education,Stationery and pens,980,maya
+55,21/4/2026,Zakat,Monthly charity envelope,6000,david
+56,24/4/2026,Luxury,Ice cream tubs,1600,ryan
+57,28/4/2026,Grocery,Frozen nuggets and tea,2950,erica
+58,2/12/2026,Bills,Winter gas bill,3850,john
+59,5/12/2026,Grocery,Oranges and apples,2400,erica
+60,9/12/2026,Car,Petrol refill,5200,john
+61,12/12/2026,Medical,Flu syrup and lozenges,1180,erica
+62,15/12/2026,Luxury,Pizza night,3900,lucas
+63,18/12/2026,Grocery,Bread butter and jam,1150,frank
+64,20/12/2026,Maintenance,Geyser thermostat fix,2800,david
+65,22/12/2026,Gift,Winter shawl gift,3500,john
+66,24/12/2026,Grocery,Weekly veggies and eggs,2650,erica
+67,24/12/2026,Bills,Internet bill,4700,dev
